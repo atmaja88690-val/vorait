@@ -10,6 +10,8 @@ import { GalatApi } from './errors.js';
  */
 export interface Sesi {
   userId: string;
+  /** sha256(token) — kunci baris auth.sessions untuk sesi ini */
+  idHash: Buffer;
   csrf: string;
   nama: string;
   ktx: KonteksDb;
@@ -22,7 +24,8 @@ export interface OpsiSesi {
 }
 
 export const namaCookie = (https: boolean) => (https ? '__Host-vora_sid' : 'vora_sid');
-const hash = (token: string) => createHash('sha256').update(token).digest();
+export const hashToken = (token: string): Buffer => createHash('sha256').update(token).digest();
+const hash = hashToken;
 
 export function bacaCookie(req: Request, nama: string): string | null {
   const h = req.headers.cookie;
@@ -106,6 +109,7 @@ export function muatSesi(db: Db, o: OpsiSesi): RequestHandler {
         await db.query('UPDATE auth.sessions SET last_seen_at = now() WHERE id_hash = $1', [hash(token)]);
       const sesi: Sesi = {
         userId: b.user_id,
+        idHash: hash(token),
         csrf: b.csrf_token,
         nama: b.display_name,
         ktx: { userId: b.user_id, role: b.admin ? 'admin' : 'staff', employeeId: b.employee_id },
@@ -133,7 +137,12 @@ const AMAN = new Set(['GET', 'HEAD', 'OPTIONS']);
  *  2) badan harus JSON (menutup jalur <form> lintas situs);
  *  3) bila ada sesi, X-CSRF-Token wajib sama dengan token sesi.
  * Tanpa sesi tidak ada yang dilindungi; rute yang butuh sesi menolak dengan 401 lewat wajibMasuk.
+ * POST /api/auth/login dibebaskan dari butir 3 (T-010): login tidak memakai wewenang sesi lama dan
+ * justru menggantinya — tanpa pengecualian ini, peramban yang masih bercookie sah tidak bisa login ulang.
+ * Butir 1 dan 2 tetap berlaku untuk login.
  */
+const TANPA_TOKEN = new Set(['/api/auth/login']);
+
 export function cekCsrf(publicOrigin: string): RequestHandler {
   const asal = new URL(publicOrigin).origin;
   return (req, res, next) => {
@@ -146,7 +155,7 @@ export function cekCsrf(publicOrigin: string): RequestHandler {
       return next(new GalatApi('UNSUPPORTED_MEDIA_TYPE', 'Badan permintaan harus application/json'));
     }
     const sesi = ambilSesi(res);
-    if (!sesi) return next();
+    if (!sesi || (req.method === 'POST' && TANPA_TOKEN.has(req.path))) return next();
     const kiriman = req.get('x-csrf-token') ?? '';
     const a = Buffer.from(kiriman);
     const b = Buffer.from(sesi.csrf);

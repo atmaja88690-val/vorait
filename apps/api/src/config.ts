@@ -33,6 +33,7 @@ const Skema = z.object({
     .max(24 * 60)
     .default(120),
   RATE_LIMIT_PER_MENIT: z.coerce.number().int().min(10).max(10_000).default(600),
+  LOGIN_LIMIT_PER_MENIT: z.coerce.number().int().min(3).max(600).default(20),
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
 });
 

@@ -4,6 +4,7 @@ import { APP_TZ, hariIni } from '@vorait/shared';
 import type { Config } from './config.js';
 import type { Db } from './db.js';
 import { penanganGalat, tidakDitemukan } from './http/errors.js';
+import { ruteAuth } from './auth/rute.js';
 import { batasLaju } from './http/rateLimit.js';
 import { headerKeamanan, logAkses } from './http/security.js';
 import { cekCsrf, muatSesi, type OpsiSesi } from './http/session.js';
@@ -27,7 +28,16 @@ export function buatApp({ config, db, rute = [] }: OpsiApp) {
   const https = Boolean(config.TLS_CERT);
   const opsiSesi: OpsiSesi = { https, ttlJam: config.SESSION_TTL_JAM, idleMenit: config.SESSION_IDLE_MENIT };
   const versi = bacaVersi();
-  const laju = batasLaju(config.RATE_LIMIT_PER_MENIT);
+  const lajuUmum = batasLaju(config.RATE_LIMIT_PER_MENIT);
+  // batas khusus login per IP (lapis tambahan di atas kunci akun FR-3; menahan tebak sandi ke banyak akun)
+  const lajuLogin = batasLaju(config.LOGIN_LIMIT_PER_MENIT);
+  const bersihUmum = lajuUmum.bersihkan;
+  const laju = Object.assign(lajuUmum, {
+    bersihkan: () => {
+      bersihUmum();
+      lajuLogin.bersihkan();
+    },
+  });
 
   const app = express();
   app.disable('x-powered-by');
@@ -57,6 +67,7 @@ export function buatApp({ config, db, rute = [] }: OpsiApp) {
     });
   });
 
+  app.use(ruteAuth(db, opsiSesi, lajuLogin));
   for (const r of rute) app.use(r);
   app.use('/api', tidakDitemukan);
   app.use(tidakDitemukan);

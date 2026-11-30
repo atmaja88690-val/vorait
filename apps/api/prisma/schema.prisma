@@ -24,6 +24,7 @@ model User {
   isFrameworkAdmin Boolean   @default(false) @map("is_framework_admin")
   isActive         Boolean   @default(true) @map("is_active")
   failedCount      Int       @default(0) @map("failed_count") @db.SmallInt
+  failedSince      DateTime? @map("failed_since") @db.Timestamptz(6) // awal jendela 15 menit hitungan gagal (FR-3)
   lockedUntil      DateTime? @map("locked_until") @db.Timestamptz(6)
   noticeAckAt      DateTime? @map("notice_ack_at") @db.Timestamptz(6)
   lastSeenAt       DateTime? @map("last_seen_at") @db.Timestamptz(6)

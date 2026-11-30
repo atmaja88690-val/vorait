@@ -72,6 +72,7 @@ describe('T-009 kerangka API', { skip: !ADMIN && 'UJI_PG_ADMIN_URL tidak diisi' 
       SESSION_TTL_JAM: 12,
       SESSION_IDLE_MENIT: 120,
       RATE_LIMIT_PER_MENIT: 600,
+      LOGIN_LIMIT_PER_MENIT: 20,
       LOG_LEVEL: 'error',
     };
     pool = new pg.Pool({
