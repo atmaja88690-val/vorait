@@ -79,7 +79,7 @@ export function buatApp({ config, db, rute = [] }: OpsiApp) {
   if (existsSync(`${web}index.html`)) {
     app.use(
       '/static',
-      express.static(`${web}static`, { immutable: true, maxAge: '365d', index: false, fallthrough: false }),
+      express.static(`${web}static`, { immutable: true, maxAge: '365d', index: false }),
     );
     const indexHtml = readFileSync(`${web}index.html`);
     app.get(/^\/(?!api\/|static\/).*/, (_req, res) => {
