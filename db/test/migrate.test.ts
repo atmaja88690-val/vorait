@@ -6,6 +6,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { GalatMigrasi, bacaBerkas, jalankanMigrasi, rencanakan, sha256 } from '../src/migrate.js';
+import { pasangPrisma } from './bantu.js';
 
 const AKAR = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -59,7 +60,13 @@ describe('runner + DCL di PostgreSQL nyata', { skip: !ADMIN && 'UJI_PG_ADMIN_URL
     await a2.query(`REVOKE CREATE ON SCHEMA public FROM PUBLIC`);
     await a2.query(await readFile(join(AKAR, 'bootstrap', '00_superuser.sql'), 'utf8'));
     await a2.query(await readFile(join(AKAR, 'bootstrap', '00_superuser.sql'), 'utf8')); // idempoten
+    await a2.query(await readFile(join(AKAR, 'bootstrap', '01_ekstensi.sql'), 'utf8'));
     await a2.end();
+    // server: skema Prisma (audit.data_changes) sudah ada sebelum runner — seed setelah 0004 butuh audit
+    const o = sambung('mon_owner');
+    await o.connect();
+    await pasangPrisma(o);
+    await o.end();
   });
   after(async () => {
     await admin.query(`DROP DATABASE IF EXISTS ${db} WITH (FORCE)`);

@@ -18,6 +18,21 @@ export interface DbUji {
   hapus: () => Promise<void>;
 }
 
+/** SQL migrasi Prisma (auth/studio/audit) sebagai mon_owner — urutan sama dengan server (Prisma sebelum runner). */
+export async function pasangPrisma(o: pg.Client): Promise<void> {
+  await o.query('SET search_path = public');
+  const dirs = (await readdir(PRISMA_MIG, { withFileTypes: true }))
+    .filter((d) => d.isDirectory())
+    .map((d) => d.name)
+    .sort();
+  for (const d of dirs) {
+    await o.query('BEGIN');
+    await o.query(await readFile(join(PRISMA_MIG, d, 'migration.sql'), 'utf8'));
+    await o.query('COMMIT');
+  }
+  await o.query('RESET search_path');
+}
+
 /**
  * DB uji yang meniru server: bootstrap superuser → SQL migrasi Prisma (sebagai mon_owner, seperti
  * `prisma migrate deploy`) → runner ds_monitoring. Prisma sendiri tidak dijalankan (engine tidak
@@ -38,17 +53,7 @@ export async function siapkanDb(awalan: string): Promise<DbUji> {
     new pg.Client({ host: HOST, port: PORT, database: nama, user: peran, password: PW(peran) });
   const o = sambung('mon_owner');
   await o.connect();
-  await o.query('SET search_path = public');
-  const dirs = (await readdir(PRISMA_MIG, { withFileTypes: true }))
-    .filter((d) => d.isDirectory())
-    .map((d) => d.name)
-    .sort();
-  for (const d of dirs) {
-    await o.query('BEGIN');
-    await o.query(await readFile(join(PRISMA_MIG, d, 'migration.sql'), 'utf8'));
-    await o.query('COMMIT');
-  }
-  await o.query('RESET search_path');
+  await pasangPrisma(o);
   await jalankanMigrasi(o, join(AKAR, 'migrations'), 'terapkan');
   await o.end();
   return {

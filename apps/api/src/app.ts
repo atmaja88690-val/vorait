@@ -1,10 +1,12 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import express, { type Router } from 'express';
 import { APP_TZ, hariIni } from '@vorait/shared';
 import type { Config } from './config.js';
 import type { Db } from './db.js';
 import { penanganGalat, tidakDitemukan } from './http/errors.js';
 import { ruteAuth } from './auth/rute.js';
+import { ruteMvp } from './mvp/rute.js';
 import { batasLaju } from './http/rateLimit.js';
 import { headerKeamanan, logAkses } from './http/security.js';
 import { cekCsrf, muatSesi, type OpsiSesi } from './http/session.js';
@@ -69,7 +71,22 @@ export function buatApp({ config, db, rute = [] }: OpsiApp) {
 
   app.use(ruteAuth(db, opsiSesi, lajuLogin));
   for (const r of rute) app.use(r);
+  app.use(ruteMvp(db));
   app.use('/api', tidakDitemukan);
+
+  // Web statis (apps/web/dist) dari asal yang sama: tanpa CORS, cookie __Host- berlaku.
+  const web = fileURLToPath(new URL('../../web/dist/', import.meta.url));
+  if (existsSync(`${web}index.html`)) {
+    app.use(
+      '/static',
+      express.static(`${web}static`, { immutable: true, maxAge: '365d', index: false, fallthrough: false }),
+    );
+    const indexHtml = readFileSync(`${web}index.html`);
+    app.get(/^\/(?!api\/|static\/).*/, (_req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
+      res.type('html').send(indexHtml);
+    });
+  }
   app.use(tidakDitemukan);
   app.use(penanganGalat);
   return { app, opsiSesi, laju };

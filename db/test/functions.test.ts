@@ -159,7 +159,8 @@ describe('T-007 function & procedure', { skip: !ADMIN && 'UJI_PG_ADMIN_URL tidak
   /** Proyek scrum dengan alur todo/doing/done/cancel, sprint aktif S1 & terencana S2, empat item. */
   async function sprintUji(q: Q) {
     await q(`INSERT INTO ds_monitoring.workflow_statuses(method,code,name,category,sort) VALUES
-      ('scrum','todo','To Do','todo',1),('scrum','doing','Doing','doing',2),('scrum','done','Done','done',3),('scrum','batal','Batal','cancel',4)`);
+      ('scrum','todo','To Do','todo',1),('scrum','doing','Doing','doing',2),('scrum','done','Done','done',3),('scrum','batal','Batal','cancel',4)
+      ON CONFLICT (method, code) DO NOTHING`); // 0008 sudah menyemai todo/doing/done
     const tim = (
       await satu(q, `INSERT INTO ds_monitoring.teams(code,name) VALUES ('WEB','Web') RETURNING id`)
     ).id;
