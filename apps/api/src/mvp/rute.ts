@@ -869,6 +869,37 @@ export function ruteMvp(db: Db): Router {
     }),
   );
 
+  // Tautkan akun yang sedang dipakai (mis. Administrator pertama dari CLI) ke data karyawan baru — satu klik dari peringatan.
+  r.post(
+    '/api/admin/link-self',
+    bungkus(async (req, res) => {
+      const s = adminWajib(res);
+      const b = urai(
+        z.object({ nama: z.string().trim().min(1).max(120), timIds: z.array(Uuid).max(20).optional() }),
+        req.body,
+      );
+      const e = await tx(s.ktx, async (c) => {
+        const ada = await satu<{ id: string }>(
+          c,
+          `SELECT id FROM ds_monitoring.employees WHERE user_id = $1`,
+          [s.userId],
+        );
+        if (ada) throw new GalatApi('CONFLICT', 'Akun Anda sudah terhubung ke data karyawan');
+        const email = (
+          await satu<{ email: string }>(c, `SELECT email FROM auth.users WHERE id = $1`, [s.userId])
+        )?.email;
+        const baru = await satu<{ id: string }>(
+          c,
+          `INSERT INTO ds_monitoring.employees (full_name, user_id, contact_email) VALUES ($1, $2, $3) RETURNING id`,
+          [b.nama, s.userId, email ?? null],
+        );
+        if (baru && b.timIds) await aturTim(c, baru.id, b.timIds);
+        return baru;
+      });
+      res.status(201).json(e);
+    }),
+  );
+
   r.post(
     '/api/admin/employees/:id/reset-password',
     bungkus(async (req, res) => {

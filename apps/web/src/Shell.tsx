@@ -14,8 +14,20 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { api, pesanGalat, type Pengguna, type Ref } from './api';
+import type { FormEvent } from 'react';
 import { GantiSandi, Pemberitahuan } from './App';
-import { Dialog, LABEL_TEMA, Pesan, SegarKonteks, Tombol, useLayarKecil, useTema, type Tema } from './ui';
+import {
+  Dialog,
+  Isian,
+  kelasInput,
+  LABEL_TEMA,
+  Pesan,
+  SegarKonteks,
+  Tombol,
+  useLayarKecil,
+  useTema,
+  type Tema,
+} from './ui';
 import { Beranda } from './halaman/Beranda';
 import { Kalender } from './halaman/Kalender';
 import { Standup } from './halaman/Standup';
@@ -129,6 +141,19 @@ export function Shell(p: {
   const live = useLive();
   const kecil = useLayarKecil();
   const [akun, setAkun] = useState(false);
+  const [taut, setTaut] = useState<{ nama: string; timIds: string[]; galat: string | null } | null>(null);
+  const kirimTaut = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!taut) return;
+    try {
+      await api('POST', '/api/admin/link-self', { nama: taut.nama, timIds: taut.timIds });
+      setTaut(null);
+      await p.muatUlang();
+      await muatRef();
+    } catch (x) {
+      setTaut({ ...taut, galat: pesanGalat(x) });
+    }
+  };
   const [versi, setVersi] = useState(0);
   useEffect(() => setVersi((v) => v + 1), [aktif]);
 
@@ -420,16 +445,32 @@ export function Shell(p: {
           )}
           <main className={`min-w-0 flex-1 p-3 md:p-6 ${kecil ? 'pb-24' : ''}`}>
             <Pesan teks={galat} />
-            {!p.user.employeeId && (
-              <Pesan
-                jenis="info"
-                teks={
-                  admin
-                    ? 'Akun Anda belum terhubung ke data karyawan. Buka Sistem → Karyawan → + Karyawan dengan email Anda untuk bisa mengisi standup dan kegiatan sendiri.'
-                    : 'Akun Anda belum terhubung ke data karyawan — hubungi Administrator.'
-                }
-              />
-            )}
+            {!p.user.employeeId &&
+              (admin ? (
+                <div className="mb-4 flex flex-wrap items-center gap-3 border-l-4 border-amber-500 bg-amber-50 px-4 py-2.5 text-sm text-amber-900 dark:border-amber-600 dark:bg-amber-950/40 dark:text-amber-200">
+                  <span className="flex-1">
+                    Akun Anda belum terhubung ke data karyawan, jadi belum bisa mengisi standup dan kegiatan
+                    sendiri.
+                  </span>
+                  <Tombol
+                    jenis="utama"
+                    onClick={() =>
+                      setTaut({
+                        nama: p.user.nama === 'Administrator' ? '' : p.user.nama,
+                        timIds: [],
+                        galat: null,
+                      })
+                    }
+                  >
+                    Tautkan akun saya
+                  </Tombol>
+                </div>
+              ) : (
+                <Pesan
+                  jenis="info"
+                  teks="Akun Anda belum terhubung ke data karyawan — hubungi Administrator."
+                />
+              ))}
             {/* tab tetap terpasang agar isian yang belum disimpan tidak hilang saat berpindah tab */}
             {tab.map((t) => (
               <section key={t.id} hidden={t.id !== aktif}>
@@ -466,6 +507,51 @@ export function Shell(p: {
         </nav>
       )}
 
+      <Dialog judul="Tautkan akun saya" buka={taut !== null} tutup={() => setTaut(null)}>
+        {taut && (
+          <form onSubmit={kirimTaut}>
+            <Pesan teks={taut.galat} />
+            <p className="mb-3 text-sm text-redup">
+              Membuat data karyawan untuk akun <b>{p.user.email}</b> yang sedang Anda pakai. Sandi tidak
+              berubah.
+            </p>
+            <Isian label="Nama lengkap (tampil di kalender & standup)">
+              <input
+                className={kelasInput}
+                required
+                maxLength={120}
+                value={taut.nama}
+                onChange={(e) => setTaut({ ...taut, nama: e.target.value })}
+              />
+            </Isian>
+            <fieldset className="mb-4">
+              <legend className="mb-1 text-sm font-bold">Tim (boleh dikosongkan, bisa diatur nanti)</legend>
+              <div className="flex flex-wrap gap-3">
+                {ref?.tim.map((t) => (
+                  <label key={t.id} className="flex items-center gap-1 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={taut.timIds.includes(t.id)}
+                      onChange={(e) =>
+                        setTaut({
+                          ...taut,
+                          timIds: e.target.checked
+                            ? [...taut.timIds, t.id]
+                            : taut.timIds.filter((x) => x !== t.id),
+                        })
+                      }
+                    />
+                    {t.name}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <Tombol type="submit" jenis="utama">
+              Tautkan
+            </Tombol>
+          </form>
+        )}
+      </Dialog>
       <Dialog judul="Akun" buka={akun} tutup={() => setAkun(false)}>
         <p className="font-bold">{p.user.nama}</p>
         <p className="mb-4 text-sm text-redup">

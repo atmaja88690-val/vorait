@@ -138,6 +138,11 @@ describe(
       });
       assert.equal(a.status, 201, JSON.stringify(a.j));
       id['adminEmp'] = a.j.id;
+      assert.equal(
+        (await minta(adm, 'POST', '/api/admin/link-self', { nama: 'Lagi' })).status,
+        409,
+        'sudah tertaut',
+      );
       const ganda = await minta(adm, 'POST', '/api/admin/employees', {
         nama: 'X',
         email: 'kadek@vora.local',
@@ -313,6 +318,25 @@ describe(
       assert.equal(dash.j.lewat[0].kunci, 'NET-2');
       assert.equal((await minta(staf, 'DELETE', `/api/items/${i3.j.id}`)).status, 204);
       assert.equal((await minta(staf, 'GET', `/api/projects/${p.j.id}/board`)).j.item.length, 1);
+    });
+
+    test('admin: "Tautkan akun saya" menautkan akun yang sedang dipakai; staf ditolak', async () => {
+      await d.admin.query(
+        `INSERT INTO auth.users(email, display_name, password_hash, is_framework_admin) VALUES ('admin2@vora.local','Administrator',$1,true)`,
+        [await buatHash(SANDI_ADMIN)],
+      );
+      const a2 = await masuk('admin2@vora.local', SANDI_ADMIN);
+      assert.equal((await minta(a2, 'GET', '/api/ref')).j.saya.employeeId, null);
+      const t = await minta(a2, 'POST', '/api/admin/link-self', {
+        nama: 'Druid Elderance',
+        timIds: [id['tim']],
+      });
+      assert.equal(t.status, 201, JSON.stringify(t.j));
+      const ref = await minta(a2, 'GET', '/api/ref');
+      assert.equal(ref.j.saya.employeeId, t.j.id);
+      assert.equal((await minta(a2, 'GET', '/api/auth/me')).j.user.nama, 'Druid Elderance');
+      assert.deepEqual(ref.j.karyawan.find((k: { id: string }) => k.id === t.j.id).tim, [id['tim']]);
+      assert.equal((await minta(staf, 'POST', '/api/admin/link-self', { nama: 'x' })).status, 403);
     });
 
     test('admin: reset sandi memutus sesi staf; nonaktifkan memblokir login; admin tidak bisa mencabut dirinya', async () => {
