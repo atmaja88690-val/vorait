@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { api, pasangCsrf, pesanGalat, saatSesiHabis, type Pengguna } from './api';
-import { Dialog, Isian, kelasInput, Pesan, Tombol, useTema } from './ui';
+import { Dialog, Isian, kelasInput, LABEL_TEMA, Pesan, Tombol, useTema } from './ui';
 import { Shell } from './Shell';
 
 export function App() {
@@ -192,7 +192,7 @@ function TombolTema() {
   const [t, ganti] = useTema();
   return (
     <button type="button" className="text-sm text-redup underline-offset-2 hover:underline" onClick={ganti}>
-      {t === 'gelap' ? 'Mode terang' : 'Mode gelap'}
+      {LABEL_TEMA[t]} (ketuk untuk mengganti)
     </button>
   );
 }

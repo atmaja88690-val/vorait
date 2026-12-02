@@ -23,11 +23,11 @@ export function Dialog(p: {
       onCancel={(e) => {
         if (p.wajib) e.preventDefault();
       }}
-      className={`w-full ${p.lebar ?? 'max-w-lg'} border border-tepi/50 bg-panel p-0 text-teks shadow-[6px_6px_0_0_rgb(var(--c-tepi))] backdrop:bg-black/50`}
+      className={`max-md:m-0 max-md:h-[100dvh] max-md:max-h-[100dvh] max-md:w-screen max-md:max-w-none w-full ${p.lebar ?? 'md:max-w-lg'} border border-tepi/50 bg-panel p-0 text-teks shadow-[6px_6px_0_0_rgb(var(--c-tepi))] backdrop:bg-black/50 max-md:border-0 max-md:shadow-none`}
     >
       {p.buka && (
         <div>
-          <div className="flex items-center justify-between border-b-2 border-garis px-5 py-3">
+          <div className="aman-atas sticky top-0 z-10 flex items-center justify-between border-b-2 border-garis bg-panel px-5 py-3">
             <h2 className="text-lg font-extrabold">{p.judul}</h2>
             {!p.wajib && (
               <button
@@ -40,7 +40,7 @@ export function Dialog(p: {
               </button>
             )}
           </div>
-          <div className="max-h-[80vh] overflow-y-auto p-5">{p.children}</div>
+          <div className="aman-bawah overflow-y-auto p-5 md:max-h-[80vh]">{p.children}</div>
         </div>
       )}
     </dialog>
@@ -134,21 +134,30 @@ export function Halaman(p: { judul: ReactNode; aksi?: ReactNode; children: React
   );
 }
 
-// ───────── tema terang/gelap ─────────
-export type Tema = 'terang' | 'gelap';
+// ───────── tema: otomatis (ikut sistem HP/PC) · terang · gelap ─────────
+export type Tema = 'otomatis' | 'terang' | 'gelap';
 const KUNCI_TEMA = 'vora-tema';
+const gelapSistem = () => matchMedia('(prefers-color-scheme: dark)').matches;
 export function temaAwal(): Tema {
   try {
     const t = localStorage.getItem(KUNCI_TEMA);
-    if (t === 'terang' || t === 'gelap') return t;
+    if (t === 'terang' || t === 'gelap' || t === 'otomatis') return t;
   } catch {
-    /* penyimpanan diblokir — pakai preferensi sistem */
+    /* penyimpanan diblokir */
   }
-  return matchMedia('(prefers-color-scheme: dark)').matches ? 'gelap' : 'terang';
+  return 'otomatis';
 }
 export function terapkanTema(t: Tema) {
-  document.documentElement.classList.toggle('dark', t === 'gelap');
+  const gelap = t === 'gelap' || (t === 'otomatis' && gelapSistem());
+  document.documentElement.classList.toggle('dark', gelap);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', gelap ? '#0c182e' : '#13294b');
 }
+const URUT: Tema[] = ['otomatis', 'terang', 'gelap'];
+export const LABEL_TEMA: Record<Tema, string> = {
+  otomatis: 'Tema: otomatis',
+  terang: 'Tema: terang',
+  gelap: 'Tema: gelap',
+};
 export function useTema(): [Tema, () => void] {
   const [t, setT] = useState<Tema>(temaAwal);
   useEffect(() => {
@@ -158,8 +167,27 @@ export function useTema(): [Tema, () => void] {
     } catch {
       /* abaikan */
     }
+    if (t !== 'otomatis') return;
+    // ikut perubahan tema sistem secara langsung (mis. HP beralih ke mode gelap malam hari)
+    const mq = matchMedia('(prefers-color-scheme: dark)');
+    const ubah = () => terapkanTema('otomatis');
+    mq.addEventListener('change', ubah);
+    return () => mq.removeEventListener('change', ubah);
   }, [t]);
-  return [t, () => setT((x) => (x === 'gelap' ? 'terang' : 'gelap'))];
+  return [t, () => setT((x) => URUT[(URUT.indexOf(x) + 1) % URUT.length] ?? 'otomatis')];
+}
+
+/** true bila layar sempit (HP, < 768 px) — mengikuti putar layar/ubah ukuran jendela. */
+export function useLayarKecil(): boolean {
+  const q = '(max-width: 767px)';
+  const [k, setK] = useState(() => matchMedia(q).matches);
+  useEffect(() => {
+    const mq = matchMedia(q);
+    const ubah = () => setK(mq.matches);
+    mq.addEventListener('change', ubah);
+    return () => mq.removeEventListener('change', ubah);
+  }, []);
+  return k;
 }
 
 // ───────── muat ulang saat tab diaktifkan ─────────

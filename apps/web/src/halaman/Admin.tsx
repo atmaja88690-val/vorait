@@ -132,7 +132,7 @@ export function Admin(p: { bagian: 'karyawan' | 'tim'; muatRef: () => Promise<vo
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="judul-halaman">{p.bagian === 'tim' ? 'Tim' : 'Karyawan'}</h1>
-        <div className="ml-auto flex items-center gap-3">
+        <div className="flex w-full flex-wrap items-center gap-2 md:ml-auto md:w-auto md:gap-3">
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={nonaktif} onChange={(e) => setNonaktif(e.target.checked)} />{' '}
             Tampilkan yang nonaktif
@@ -172,7 +172,34 @@ export function Admin(p: { bagian: 'karyawan' | 'tim'; muatRef: () => Promise<vo
       <Pesan teks={galat} />
       <Pesan teks={ok} jenis="ok" />
       {p.bagian === 'tim' && (
-        <section className="panel p-0">
+        <div className="space-y-3 md:hidden">
+          {tim
+            .filter((t) => nonaktif || t.aktif)
+            .map((t) => (
+              <div key={t.id} className="kartu-baris flex items-center gap-3">
+                <div className="min-w-0 flex-1">
+                  <div className="font-bold">{t.name}</div>
+                  <div className="text-xs text-redup">
+                    <span className="font-mono">{t.code}</span> ·{' '}
+                    <span className="capitalize">{t.metode}</span> · {t.anggota} anggota
+                  </div>
+                </div>
+                {t.aktif ? <Lencana teks="Aktif" warna="lime" /> : <Lencana teks="Nonaktif" />}
+                <Tombol
+                  kecil
+                  onClick={() => {
+                    setGalatForm(null);
+                    setFTim(t);
+                  }}
+                >
+                  Ubah
+                </Tombol>
+              </div>
+            ))}
+        </div>
+      )}
+      {p.bagian === 'tim' && (
+        <section className="panel hidden p-0 md:block">
           <table className="tabel">
             <thead>
               <tr>
@@ -213,7 +240,62 @@ export function Admin(p: { bagian: 'karyawan' | 'tim'; muatRef: () => Promise<vo
       )}
 
       {p.bagian === 'karyawan' && (
-        <section className="panel p-0">
+        <div className="space-y-3 md:hidden">
+          {kar
+            .filter((k) => nonaktif || k.aktif)
+            .map((k) => (
+              <div key={k.id} className="kartu-baris">
+                <div className="flex items-start gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="font-bold">{k.nama}</div>
+                    <div className="truncate text-xs text-redup">{k.email ?? 'tanpa akun'}</div>
+                    <div className="text-xs text-redup">
+                      {k.admin ? 'Administrator' : k.akun ? 'Staf' : '—'} ·{' '}
+                      {k.tim.map((t) => tim.find((x) => x.id === t)?.name ?? '?').join(', ') || 'tanpa tim'}
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-end gap-1">
+                    {k.aktif ? <Lencana teks="Aktif" warna="lime" /> : <Lencana teks="Nonaktif" />}
+                    {k.terkunci && <Lencana teks="Terkunci" warna="maroon" />}
+                  </div>
+                </div>
+                <div className="mt-3 flex gap-2">
+                  <Tombol
+                    kecil
+                    onClick={() => {
+                      setGalatForm(null);
+                      setFKar({
+                        id: k.id,
+                        nama: k.nama,
+                        email: k.email ?? '',
+                        sandiAwal: '',
+                        admin: Boolean(k.admin),
+                        aktif: k.aktif,
+                        timIds: k.tim,
+                        punyaAkun: Boolean(k.akun),
+                      });
+                    }}
+                  >
+                    Ubah
+                  </Tombol>
+                  {k.akun && (
+                    <Tombol
+                      kecil
+                      onClick={() => {
+                        setGalatForm(null);
+                        setFReset({ id: k.id, nama: k.nama, sandi: '' });
+                      }}
+                    >
+                      Reset sandi
+                    </Tombol>
+                  )}
+                </div>
+              </div>
+            ))}
+        </div>
+      )}
+      {p.bagian === 'karyawan' && (
+        <section className="panel hidden p-0 md:block">
           {tanpa.length > 0 && (
             <p className="border-b border-garis px-4 py-3 text-sm text-amber-700 dark:text-amber-300">
               Akun tanpa data karyawan: {tanpa.map((t) => t.email).join(', ')} — tambah karyawan dengan email

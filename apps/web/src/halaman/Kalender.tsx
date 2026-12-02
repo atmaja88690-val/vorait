@@ -1,6 +1,16 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { api, awalMinggu, fmtJam, fmtTanggal, namaHari, pesanGalat, tambahHari, type Ref } from '../api';
-import { Dialog, Isian, kelasInput, kelasInputPendek, kelasWarna, Pesan, Tombol, useSegar } from '../ui';
+import {
+  Dialog,
+  Isian,
+  kelasInput,
+  kelasInputPendek,
+  useLayarKecil,
+  kelasWarna,
+  Pesan,
+  Tombol,
+  useSegar,
+} from '../ui';
 
 interface Kegiatan {
   id: string;
@@ -36,6 +46,8 @@ const STATUS = { plan: 'Rencana', done: 'Terlaksana', cancelled: 'Batal' } as co
 export function Kalender(p: { ref_: Ref }) {
   const r = p.ref_;
   const [awal, setAwal] = useState(awalMinggu(r.hariIni));
+  const kecil = useLayarKecil();
+  const [hariPilih, setHariPilih] = useState(r.hariIni);
   const [tim, setTim] = useState('');
   const [data, setData] = useState<{
     kegiatan: Kegiatan[];
@@ -134,15 +146,36 @@ export function Kalender(p: { ref_: Ref }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="mr-2 judul-halaman">Kalender kegiatan</h1>
-        <Tombol onClick={() => setAwal(tambahHari(awal, -7))}>‹</Tombol>
-        <Tombol onClick={() => setAwal(awalMinggu(r.hariIni))}>Minggu ini</Tombol>
-        <Tombol onClick={() => setAwal(tambahHari(awal, 7))}>›</Tombol>
-        <span className="text-redup">
+        <h1 className="judul-halaman mr-2 w-full md:w-auto">Kalender kegiatan</h1>
+        <Tombol
+          onClick={() => {
+            setAwal(tambahHari(awal, -7));
+            setHariPilih(tambahHari(hariPilih, -7));
+          }}
+        >
+          ‹
+        </Tombol>
+        <Tombol
+          onClick={() => {
+            setAwal(awalMinggu(r.hariIni));
+            setHariPilih(r.hariIni);
+          }}
+        >
+          {kecil ? 'Hari ini' : 'Minggu ini'}
+        </Tombol>
+        <Tombol
+          onClick={() => {
+            setAwal(tambahHari(awal, 7));
+            setHariPilih(tambahHari(hariPilih, 7));
+          }}
+        >
+          ›
+        </Tombol>
+        <span className="text-redup max-md:w-full max-md:order-last">
           {fmtTanggal(hari[0])} – {fmtTanggal(hari[6])}
         </span>
         <select
-          className={`${kelasInputPendek} ml-auto`}
+          className={`${kelasInputPendek} max-md:flex-1 md:ml-auto`}
           value={tim}
           onChange={(e) => setTim(e.target.value)}
         >
@@ -159,76 +192,146 @@ export function Kalender(p: { ref_: Ref }) {
           </Tombol>
         )}
       </div>
-      <div className="flex flex-wrap gap-2 text-xs">
+      <div className={`flex gap-2 text-xs ${kecil ? 'overflow-x-auto pb-1' : 'flex-wrap'}`}>
         {r.kategori.map((k) => (
-          <span key={k.id} className={`border px-1.5 ${kelasWarna(k.warna)}`}>
+          <span key={k.id} className={`shrink-0 border px-1.5 ${kelasWarna(k.warna)}`}>
             {k.name}
           </span>
         ))}
       </div>
       <Pesan teks={galat} />
-      <div className="panel overflow-x-auto p-0">
-        <table className="w-full min-w-[900px] table-fixed border-collapse text-sm">
-          <thead>
-            <tr>
-              <th className="w-40 border-b border-r p-2 text-left">Karyawan</th>
-              {hari.map((d) => {
-                const libur = data?.libur.find((l) => l.tanggal === d);
-                return (
-                  <th
-                    key={d}
-                    className={`border-b border-r p-2 text-left font-medium ${d === r.hariIni ? 'bg-sorot' : ''} ${libur || namaHari(d) === 'Min' ? 'text-red-700 dark:text-red-400' : ''}`}
-                    title={libur?.nama}
-                  >
-                    {namaHari(d)} {Number(d.slice(8))}
-                    {libur && <span className="block truncate text-xs font-normal">{libur.nama}</span>}
-                  </th>
-                );
-              })}
-            </tr>
-          </thead>
-          <tbody>
-            {orang.length === 0 && (
+      {kecil && (
+        <div className="space-y-3">
+          {/* HP: pilih hari dalam minggu, lalu agenda per karyawan */}
+          <div className="grid grid-cols-7 gap-1">
+            {hari.map((d) => {
+              const on = d === hariPilih;
+              const ada = data?.kegiatan.some((k) => k.tanggal === d);
+              return (
+                <button
+                  key={d}
+                  type="button"
+                  onClick={() => setHariPilih(d)}
+                  className={`flex flex-col items-center border py-1.5 text-xs ${on ? 'border-primer2 bg-primer2 font-bold text-white' : d === r.hariIni ? 'border-primer2 bg-sorot' : 'border-garis bg-panel'} ${namaHari(d) === 'Min' && !on ? 'text-red-600 dark:text-red-400' : ''}`}
+                >
+                  <span>{namaHari(d)}</span>
+                  <span className="text-base font-bold">{Number(d.slice(8))}</span>
+                  <span
+                    className={`h-1 w-1 rounded-full ${ada ? (on ? 'bg-white' : 'bg-primer2') : 'bg-transparent'}`}
+                  />
+                </button>
+              );
+            })}
+          </div>
+          {data?.libur.find((l) => l.tanggal === hariPilih) && (
+            <Pesan
+              jenis="info"
+              teks={`Libur: ${data.libur.find((l) => l.tanggal === hariPilih)?.nama ?? ''}`}
+            />
+          )}
+          {orang.length === 0 && <p className="text-redup">Belum ada karyawan.</p>}
+          {orang.map((o) => {
+            const ev = data?.kegiatan.filter((k) => k.karyawan === o.id && k.tanggal === hariPilih) ?? [];
+            return (
+              <div key={o.id} className="kartu-baris">
+                <div className="mb-2 flex items-center">
+                  <h3 className="font-bold">{o.nama}</h3>
+                  {bolehUbah(o.id) && (
+                    <span className="ml-auto">
+                      <Tombol kecil onClick={() => baru(o.id, hariPilih)}>
+                        + Kegiatan
+                      </Tombol>
+                    </span>
+                  )}
+                </div>
+                {ev.length === 0 && <p className="text-sm text-redup">Tidak ada kegiatan.</p>}
+                <div className="space-y-1.5">
+                  {ev.map((k) => (
+                    <button
+                      type="button"
+                      key={k.id}
+                      onClick={() => ubah(k)}
+                      className={`flex w-full items-center gap-2 border px-2 py-2 text-left text-sm ${kelasWarna(kat.get(k.kategori)?.warna)} ${k.status === 'cancelled' ? 'line-through opacity-60' : ''} ${k.status === 'plan' && hariPilih <= r.hariIni ? 'ring-1 ring-amber-500' : ''}`}
+                    >
+                      <span className="w-20 shrink-0 font-mono text-xs">
+                        {k.sepanjang_hari
+                          ? 'Seharian'
+                          : `${fmtJam(k.mulai)}–${fmtJam((k.mulai ?? 0) + (k.durasi ?? 0))}`}
+                      </span>
+                      <span className="flex-1">{k.judul}</span>
+                      <span className="shrink-0 text-xs opacity-80">{STATUS[k.status]}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {!kecil && (
+        <div className="panel overflow-x-auto p-0">
+          <table className="w-full min-w-[900px] table-fixed border-collapse text-sm">
+            <thead>
               <tr>
-                <td colSpan={8} className="p-4 text-redup">
-                  Belum ada karyawan. Administrator menambahkannya di menu Karyawan &amp; Tim.
-                </td>
+                <th className="w-40 border-b border-r p-2 text-left">Karyawan</th>
+                {hari.map((d) => {
+                  const libur = data?.libur.find((l) => l.tanggal === d);
+                  return (
+                    <th
+                      key={d}
+                      className={`border-b border-r p-2 text-left font-medium ${d === r.hariIni ? 'bg-sorot' : ''} ${libur || namaHari(d) === 'Min' ? 'text-red-700 dark:text-red-400' : ''}`}
+                      title={libur?.nama}
+                    >
+                      {namaHari(d)} {Number(d.slice(8))}
+                      {libur && <span className="block truncate text-xs font-normal">{libur.nama}</span>}
+                    </th>
+                  );
+                })}
               </tr>
-            )}
-            {orang.map((o) => (
-              <tr key={o.id} className="align-top">
-                <td className="border-b border-r p-2 font-medium">{o.nama}</td>
-                {hari.map((d) => (
-                  <td
-                    key={d}
-                    className={`h-20 border-b border-r p-1 ${d === r.hariIni ? 'bg-sorot/60' : ''} ${bolehUbah(o.id) ? 'cursor-pointer hover:bg-panel2' : ''}`}
-                    onClick={() => baru(o.id, d)}
-                  >
-                    {data?.kegiatan
-                      .filter((k) => k.karyawan === o.id && k.tanggal === d)
-                      .map((k) => (
-                        <button
-                          type="button"
-                          key={k.id}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            ubah(k);
-                          }}
-                          className={`mb-1 block w-full truncate border px-1 text-left text-xs ${kelasWarna(kat.get(k.kategori)?.warna)} ${k.status === 'cancelled' ? 'line-through opacity-60' : ''} ${k.status === 'plan' && d <= r.hariIni ? 'ring-1 ring-amber-500' : ''}`}
-                          title={`${k.judul} — ${STATUS[k.status]}`}
-                        >
-                          {k.sepanjang_hari ? '' : `${fmtJam(k.mulai)} `}
-                          {k.judul}
-                        </button>
-                      ))}
+            </thead>
+            <tbody>
+              {orang.length === 0 && (
+                <tr>
+                  <td colSpan={8} className="p-4 text-redup">
+                    Belum ada karyawan. Administrator menambahkannya di menu Karyawan &amp; Tim.
                   </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p className="text-xs text-redup">
+                </tr>
+              )}
+              {orang.map((o) => (
+                <tr key={o.id} className="align-top">
+                  <td className="border-b border-r p-2 font-medium">{o.nama}</td>
+                  {hari.map((d) => (
+                    <td
+                      key={d}
+                      className={`h-20 border-b border-r p-1 ${d === r.hariIni ? 'bg-sorot/60' : ''} ${bolehUbah(o.id) ? 'cursor-pointer hover:bg-panel2' : ''}`}
+                      onClick={() => baru(o.id, d)}
+                    >
+                      {data?.kegiatan
+                        .filter((k) => k.karyawan === o.id && k.tanggal === d)
+                        .map((k) => (
+                          <button
+                            type="button"
+                            key={k.id}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              ubah(k);
+                            }}
+                            className={`mb-1 block w-full truncate border px-1 text-left text-xs ${kelasWarna(kat.get(k.kategori)?.warna)} ${k.status === 'cancelled' ? 'line-through opacity-60' : ''} ${k.status === 'plan' && d <= r.hariIni ? 'ring-1 ring-amber-500' : ''}`}
+                            title={`${k.judul} — ${STATUS[k.status]}`}
+                          >
+                            {k.sepanjang_hari ? '' : `${fmtJam(k.mulai)} `}
+                            {k.judul}
+                          </button>
+                        ))}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="text-xs text-redup max-md:hidden">
         Klik sel kosong untuk menambah kegiatan (baris sendiri; Administrator semua baris). Bingkai jingga =
         rencana yang tanggalnya sudah tiba (perlu dikonfirmasi Terlaksana/Batal).
       </p>

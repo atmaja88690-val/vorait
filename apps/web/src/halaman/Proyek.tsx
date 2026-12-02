@@ -107,7 +107,59 @@ export function Proyek(p: { ref_: Ref; muatRef: () => Promise<void>; bukaPapan: 
         <Pesan teks="Belum ada tim. Administrator membuat tim dulu di menu Karyawan & Tim." />
       )}
       <Pesan teks={galat} />
-      <div className="panel overflow-x-auto p-0">
+      {/* HP: kartu proyek */}
+      <div className="space-y-3 md:hidden">
+        {daftar?.length === 0 && <p className="text-redup">Belum ada proyek.</p>}
+        {daftar?.map((x) => {
+          const persen = x.jumlah_item ? Math.round((x.item_selesai / x.jumlah_item) * 100) : 0;
+          return (
+            <div key={x.id} className="kartu-baris">
+              <div className="flex items-start gap-2">
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs text-redup">
+                    <span className="font-mono">{x.code}</span> · {x.nama_tim} ·{' '}
+                    <span className="capitalize">{x.metode}</span>
+                  </div>
+                  <button type="button" className="text-left font-bold" onClick={() => p.bukaPapan(x)}>
+                    {x.name}
+                  </button>
+                </div>
+                <Lencana
+                  teks={STATUS_PROYEK[x.status]}
+                  warna={x.status === 'active' ? 'cyan' : x.status === 'done' ? 'lime' : 'slate'}
+                />
+              </div>
+              <div className="mt-2 h-1.5 bg-garis">
+                <div className={`h-1.5 bg-lime-600 ${LEBAR[Math.round(persen / 10)] ?? 'w-0'}`} />
+              </div>
+              <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-redup">
+                <span>
+                  {x.item_selesai}/{x.jumlah_item} selesai
+                </span>
+                {x.item_lewat > 0 && (
+                  <span className="text-red-700 dark:text-red-400">{x.item_lewat} lewat target</span>
+                )}
+                <span>PIC: {x.nama_pic ?? '—'}</span>
+                <span>Target: {fmtTanggal(x.target)}</span>
+              </div>
+              <div className="mt-3 flex gap-2">
+                <Tombol jenis="utama" onClick={() => p.bukaPapan(x)}>
+                  Buka papan
+                </Tombol>
+                <Tombol
+                  onClick={() => {
+                    setGalatForm(null);
+                    setForm(x);
+                  }}
+                >
+                  Ubah
+                </Tombol>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="panel hidden overflow-x-auto p-0 md:block">
         <table className="tabel">
           <thead>
             <tr>
@@ -414,14 +466,14 @@ export function Papan(p: { ref_: Ref; proyekId: string }) {
         </Tombol>
       </div>
       <Pesan teks={galat} />
-      <div className="flex gap-3 overflow-x-auto pb-2">
+      <div className="-mx-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-3 pb-2 md:mx-0 md:snap-none md:px-0">
         {kolom.map((k) => {
           const isi = tampil.filter((i) => i.status === k.code);
           const poin = isi.reduce((a, i) => a + (i.poin ?? 0), 0);
           return (
             <section
               key={k.code}
-              className={`flex w-64 shrink-0 flex-col bg-panel2 border border-garis ${seret ? 'outline-dashed outline-1 outline-garis' : ''}`}
+              className={`flex w-[85vw] shrink-0 snap-start flex-col md:w-64 bg-panel2 border border-garis ${seret ? 'outline-dashed outline-1 outline-garis' : ''}`}
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
                 e.preventDefault();

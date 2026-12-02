@@ -5,15 +5,17 @@ import {
   KeyRound,
   LayoutDashboard,
   LogOut,
+  Menu,
   Moon,
   Settings,
   Sun,
+  SunMoon,
   X,
   type LucideIcon,
 } from 'lucide-react';
 import { api, pesanGalat, type Pengguna, type Ref } from './api';
 import { GantiSandi, Pemberitahuan } from './App';
-import { Pesan, SegarKonteks, useTema } from './ui';
+import { Dialog, LABEL_TEMA, Pesan, SegarKonteks, Tombol, useLayarKecil, useTema, type Tema } from './ui';
 import { Beranda } from './halaman/Beranda';
 import { Kalender } from './halaman/Kalender';
 import { Standup } from './halaman/Standup';
@@ -77,6 +79,7 @@ const modulDari = (j: Jenis): Modul =>
         : 'beranda';
 
 const MAKS_TAB = 10;
+const IKON_TEMA: Record<Tema, LucideIcon> = { otomatis: SunMoon, terang: Sun, gelap: Moon };
 const KUNCI_TAB = 'vora-tab';
 
 function tabAwal(admin: boolean): { tab: Tab[]; aktif: string } {
@@ -124,6 +127,8 @@ export function Shell(p: {
   const [sandi, setSandi] = useState(false);
   const [tema, gantiTema] = useTema();
   const live = useLive();
+  const kecil = useLayarKecil();
+  const [akun, setAkun] = useState(false);
   const [versi, setVersi] = useState(0);
   useEffect(() => setVersi((v) => v + 1), [aktif]);
 
@@ -145,7 +150,26 @@ export function Shell(p: {
     }
   }, [tab, aktif]);
 
+  // Riwayat peramban: tombol Kembali (termasuk tombol back Android di aplikasi Capacitor) kembali ke tab sebelumnya
+  useEffect(() => {
+    const kembali = (e: PopStateEvent) => {
+      const id = (e.state as { vora?: string } | null)?.vora;
+      setTabs((s) => (id && s.tab.some((x) => x.id === id) ? { ...s, aktif: id } : s));
+    };
+    history.replaceState({ vora: aktif }, '');
+    window.addEventListener('popstate', kembali);
+    return () => window.removeEventListener('popstate', kembali);
+  }, []);
+  const catatRiwayat = (id: string) => {
+    if ((history.state as { vora?: string } | null)?.vora !== id) history.pushState({ vora: id }, '');
+  };
+  const pilihTab = (id: string) => {
+    catatRiwayat(id);
+    setTabs((s) => ({ ...s, aktif: id }));
+  };
+
   const buka = useCallback((t: Tab) => {
+    if ((history.state as { vora?: string } | null)?.vora !== t.id) history.pushState({ vora: t.id }, '');
     setTabs((s) => {
       if (s.tab.some((x) => x.id === t.id)) return { tab: s.tab, aktif: t.id };
       let isi = [...s.tab, t];
@@ -211,72 +235,127 @@ export function Shell(p: {
     }
   };
 
+  const IkonTema = IKON_TEMA[tema];
+  const tombolTema = (
+    <button
+      type="button"
+      onClick={gantiTema}
+      className="border border-white/40 p-2 hover:bg-white/10 md:p-1.5"
+      aria-label={`${LABEL_TEMA[tema]} — ketuk untuk mengganti`}
+      title={`${LABEL_TEMA[tema]} (otomatis → terang → gelap)`}
+    >
+      <IkonTema size={16} />
+    </button>
+  );
+  const indikatorLive = (
+    <span
+      className={`flex items-center gap-1.5 border px-2 py-1 text-xs font-bold ${live === false ? 'border-red-300 bg-red-600/30' : 'border-white/40 bg-white/10'}`}
+      title={live === false ? 'API atau database tidak menjawab' : 'API & database menjawab'}
+    >
+      <span
+        className={`h-2 w-2 rounded-full ${live === false ? 'bg-red-400' : live ? 'bg-lime-400' : 'bg-white/40'}`}
+      />
+      <span className={kecil ? 'sr-only' : ''}>{live === false ? 'Terputus' : 'Live'}</span>
+    </span>
+  );
+  const modulTampil = MODUL.filter((m) => !m.admin || admin);
+  const subMenu = modul?.grup.flatMap((g) => g.isi) ?? [];
+
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-[100dvh] flex-col">
       {/* bilah atas */}
-      <header className="flex flex-wrap items-center gap-x-2 gap-y-1 bg-primer px-5 py-2.5 text-white">
-        <span className="mr-4 text-lg font-extrabold tracking-tight">Kegiatan Tim IT Vora</span>
-        <nav className="flex flex-wrap gap-1" aria-label="Modul">
-          {MODUL.filter((m) => !m.admin || admin).map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              onClick={() => bukaMenu(m.grup[0]?.isi[0] ?? 'beranda')}
-              className={`flex items-center gap-2 px-3.5 py-2 text-[15px] font-semibold ${
-                m.id === modulAktif
-                  ? 'bg-white text-primer shadow-[2px_2px_0_0_rgba(0,0,0,0.35)]'
-                  : 'text-white/90 hover:bg-white/10'
-              }`}
-            >
-              <m.ikon size={18} aria-hidden />
-              {m.judul}
-            </button>
-          ))}
-        </nav>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          <span
-            className={`flex items-center gap-1.5 border px-2 py-1 text-xs font-bold ${live === false ? 'border-red-300 bg-red-600/30' : 'border-white/40 bg-white/10'}`}
-            title={live === false ? 'API atau database tidak menjawab' : 'API & database menjawab'}
-          >
-            <span
-              className={`h-2 w-2 rounded-full ${live === false ? 'bg-red-400' : live ? 'bg-lime-400' : 'bg-white/40'}`}
-            />
-            {live === false ? 'Terputus' : 'Live'}
+      <header className="aman-atas sticky top-0 z-20 bg-primer text-white md:static">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 md:px-5 md:py-2.5">
+          <span className="mr-2 truncate text-base font-extrabold tracking-tight md:mr-4 md:text-lg">
+            {kecil ? 'Kegiatan IT Vora' : 'Kegiatan Tim IT Vora'}
           </span>
-          <span className="px-1 text-sm">
-            {p.user.nama}{' '}
-            <span className="ml-1 text-xs font-bold uppercase tracking-wider text-white/70">
-              {admin ? 'Administrator' : 'Staf'}
-            </span>
-          </span>
-          <button
-            type="button"
-            onClick={gantiTema}
-            className="border border-white/40 p-1.5 hover:bg-white/10"
-            aria-label={tema === 'gelap' ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'}
-            title={tema === 'gelap' ? 'Mode terang' : 'Mode gelap'}
-          >
-            {tema === 'gelap' ? <Sun size={16} /> : <Moon size={16} />}
-          </button>
-          <button
-            type="button"
-            onClick={() => setSandi(true)}
-            className="flex items-center gap-1.5 border border-white/40 px-2.5 py-1.5 text-sm hover:bg-white/10"
-          >
-            <KeyRound size={15} aria-hidden /> Ganti sandi
-          </button>
-          <button
-            type="button"
-            onClick={() => void keluar()}
-            className="flex items-center gap-1.5 border-2 border-white bg-white px-3 py-1.5 text-sm font-semibold text-primer shadow-[2px_2px_0_0_rgba(0,0,0,0.35)]"
-          >
-            <LogOut size={15} aria-hidden /> Keluar
-          </button>
+          {!kecil && (
+            <nav className="flex flex-wrap gap-1" aria-label="Modul">
+              {modulTampil.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => bukaMenu(m.grup[0]?.isi[0] ?? 'beranda')}
+                  className={`flex items-center gap-2 px-3.5 py-2 text-[15px] font-semibold ${
+                    m.id === modulAktif
+                      ? 'bg-white text-primer shadow-[2px_2px_0_0_rgba(0,0,0,0.35)]'
+                      : 'text-white/90 hover:bg-white/10'
+                  }`}
+                >
+                  <m.ikon size={18} aria-hidden />
+                  {m.judul}
+                </button>
+              ))}
+            </nav>
+          )}
+          <div className="ml-auto flex items-center gap-2">
+            {indikatorLive}
+            {kecil ? (
+              <>
+                {tombolTema}
+                <button
+                  type="button"
+                  onClick={() => setAkun(true)}
+                  className="border border-white/40 p-2"
+                  aria-label="Menu akun"
+                >
+                  <Menu size={16} />
+                </button>
+              </>
+            ) : (
+              <>
+                <span className="px-1 text-sm">
+                  {p.user.nama}{' '}
+                  <span className="ml-1 text-xs font-bold uppercase tracking-wider text-white/70">
+                    {admin ? 'Administrator' : 'Staf'}
+                  </span>
+                </span>
+                {tombolTema}
+                <button
+                  type="button"
+                  onClick={() => setSandi(true)}
+                  className="flex items-center gap-1.5 border border-white/40 px-2.5 py-1.5 text-sm hover:bg-white/10"
+                >
+                  <KeyRound size={15} aria-hidden /> Ganti sandi
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void keluar()}
+                  className="flex items-center gap-1.5 border-2 border-white bg-white px-3 py-1.5 text-sm font-semibold text-primer shadow-[2px_2px_0_0_rgba(0,0,0,0.35)]"
+                >
+                  <LogOut size={15} aria-hidden /> Keluar
+                </button>
+              </>
+            )}
+          </div>
         </div>
+        {/* HP: sub-menu modul sebagai segmen di bawah bilah atas */}
+        {kecil && (subMenu.length > 1 || tabAktif?.jenis === 'papan') && (
+          <div className="flex gap-1 overflow-x-auto bg-primer2/40 px-3 py-1.5">
+            {subMenu.map((j) => {
+              const on = tabAktif?.jenis === j;
+              return (
+                <button
+                  key={j}
+                  type="button"
+                  onClick={() => bukaMenu(j)}
+                  className={`shrink-0 px-3 py-1.5 text-sm font-semibold ${on ? 'bg-white text-primer' : 'text-white/90'}`}
+                >
+                  {MENU[j]}
+                </button>
+              );
+            })}
+            {tabAktif?.jenis === 'papan' && (
+              <span className="shrink-0 bg-white px-3 py-1.5 text-sm font-semibold text-primer">
+                {tabAktif.judul}
+              </span>
+            )}
+          </div>
+        )}
       </header>
 
       <div className="flex flex-1">
-        {/* sidebar modul */}
+        {/* sidebar modul (layar lebar) */}
         <aside className="hidden w-60 shrink-0 border-r border-garis bg-panel px-3 py-5 md:block">
           <h2 className="mb-3 px-2 text-lg font-extrabold">{modul?.judul}</h2>
           {modul?.grup.map((g) => (
@@ -304,40 +383,42 @@ export function Shell(p: {
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          {/* tab kerja */}
-          <div
-            className="flex items-end gap-1 overflow-x-auto border-b-2 border-tepi/60 bg-panel px-4 pt-2"
-            role="tablist"
-          >
-            {tab.map((t) => (
-              <div
-                key={t.id}
-                className={`flex shrink-0 items-center gap-2 border border-b-0 px-3 py-2 text-[15px] ${
-                  t.id === aktif
-                    ? '-mb-[2px] border-tepi/60 border-b-panel bg-latar font-bold'
-                    : 'border-transparent text-redup hover:text-teks'
-                }`}
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={t.id === aktif}
-                  onClick={() => setTabs((s) => ({ ...s, aktif: t.id }))}
+          {/* tab kerja (layar lebar) */}
+          {!kecil && (
+            <div
+              className="flex items-end gap-1 overflow-x-auto border-b-2 border-tepi/60 bg-panel px-4 pt-2"
+              role="tablist"
+            >
+              {tab.map((t) => (
+                <div
+                  key={t.id}
+                  className={`flex shrink-0 items-center gap-2 border border-b-0 px-3 py-2 text-[15px] ${
+                    t.id === aktif
+                      ? '-mb-[2px] border-tepi/60 border-b-panel bg-latar font-bold'
+                      : 'border-transparent text-redup hover:text-teks'
+                  }`}
                 >
-                  {t.judul}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => tutup(t.id)}
-                  className="text-redup hover:text-red-600"
-                  aria-label={`Tutup ${t.judul}`}
-                >
-                  <X size={14} />
-                </button>
-              </div>
-            ))}
-          </div>
-          <main className="min-w-0 flex-1 p-6">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={t.id === aktif}
+                    onClick={() => pilihTab(t.id)}
+                  >
+                    {t.judul}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => tutup(t.id)}
+                    className="text-redup hover:text-red-600"
+                    aria-label={`Tutup ${t.judul}`}
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+          <main className={`min-w-0 flex-1 p-3 md:p-6 ${kecil ? 'pb-24' : ''}`}>
             <Pesan teks={galat} />
             {!p.user.employeeId && (
               <Pesan
@@ -358,6 +439,55 @@ export function Shell(p: {
           </main>
         </div>
       </div>
+
+      {/* HP: navigasi bawah */}
+      {kecil && (
+        <nav
+          aria-label="Modul"
+          className="aman-bawah fixed inset-x-0 bottom-0 z-20 border-t-2 border-tepi bg-panel"
+        >
+          <div className="flex">
+            {modulTampil.map((m) => {
+              const on = m.id === modulAktif;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => bukaMenu(m.grup[0]?.isi[0] ?? 'beranda')}
+                  aria-current={on ? 'page' : undefined}
+                  className={`flex flex-1 flex-col items-center gap-0.5 py-2 text-xs font-semibold ${on ? 'bg-primer2 text-white' : 'text-redup'}`}
+                >
+                  <m.ikon size={22} aria-hidden />
+                  {m.judul}
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+      )}
+
+      <Dialog judul="Akun" buka={akun} tutup={() => setAkun(false)}>
+        <p className="font-bold">{p.user.nama}</p>
+        <p className="mb-4 text-sm text-redup">
+          {p.user.email} · {admin ? 'Administrator' : 'Staf'}
+        </p>
+        <div className="flex flex-col gap-2">
+          <Tombol onClick={gantiTema}>
+            <IkonTema size={16} /> {LABEL_TEMA[tema]}
+          </Tombol>
+          <Tombol
+            onClick={() => {
+              setAkun(false);
+              setSandi(true);
+            }}
+          >
+            <KeyRound size={16} /> Ganti sandi
+          </Tombol>
+          <Tombol jenis="utama" onClick={() => void keluar()}>
+            <LogOut size={16} /> Keluar
+          </Tombol>
+        </div>
+      </Dialog>
       {p.user.perluPersetujuan && (
         <Pemberitahuan
           setuju={async () => {
