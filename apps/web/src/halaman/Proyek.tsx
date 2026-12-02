@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { api, fmtTanggal, pesanGalat, type Ref } from '../api';
-import { Dialog, Isian, kelasInput, kelasWarna, Lencana, Pesan, Tombol } from '../ui';
+import { Dialog, Isian, kelasInput, kelasWarna, Lencana, Pesan, Tombol, useSegar } from '../ui';
 
 interface ProyekBaris {
   id: string;
@@ -41,9 +41,8 @@ const PRIORITAS = { urgent: 'Mendesak', high: 'Tinggi', medium: 'Sedang', low: '
 const WARNA_PRIORITAS = { urgent: 'maroon', high: 'amber', medium: 'navy', low: 'slate' } as const;
 const POIN = [0, 1, 2, 3, 5, 8, 13];
 
-export function Proyek(p: { ref_: Ref; muatRef: () => Promise<void> }) {
+export function Proyek(p: { ref_: Ref; muatRef: () => Promise<void>; bukaPapan: (pr: ProyekBaris) => void }) {
   const [daftar, setDaftar] = useState<ProyekBaris[] | null>(null);
-  const [pilih, setPilih] = useState<string | null>(null);
   const [galat, setGalat] = useState<string | null>(null);
   const [form, setForm] = useState<Partial<ProyekBaris> | null>(null);
   const [galatForm, setGalatForm] = useState<string | null>(null);
@@ -55,9 +54,10 @@ export function Proyek(p: { ref_: Ref; muatRef: () => Promise<void> }) {
       setGalat(pesanGalat(e));
     }
   }, []);
+  const segar = useSegar();
   useEffect(() => {
-    void muat();
-  }, [muat]);
+    if (segar >= 0) void muat();
+  }, [muat, segar]);
 
   const simpan = async (e: FormEvent) => {
     e.preventDefault();
@@ -81,23 +81,10 @@ export function Proyek(p: { ref_: Ref; muatRef: () => Promise<void> }) {
     }
   };
 
-  const proyek = daftar?.find((x) => x.id === pilih);
-  if (proyek)
-    return (
-      <Papan
-        ref_={p.ref_}
-        proyek={proyek}
-        kembali={() => {
-          setPilih(null);
-          void muat();
-        }}
-      />
-    );
-
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2">
-        <h1 className="text-xl font-bold">Proyek</h1>
+        <h1 className="judul-halaman">Proyek</h1>
         <div className="ml-auto">
           <Tombol
             jenis="utama"
@@ -120,57 +107,59 @@ export function Proyek(p: { ref_: Ref; muatRef: () => Promise<void> }) {
         <Pesan teks="Belum ada tim. Administrator membuat tim dulu di menu Karyawan & Tim." />
       )}
       <Pesan teks={galat} />
-      <div className="overflow-x-auto rounded-lg bg-white shadow-sm">
-        <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left">
+      <div className="panel overflow-x-auto p-0">
+        <table className="tabel">
+          <thead>
             <tr>
-              <th className="p-2">Kode</th>
-              <th className="p-2">Nama</th>
-              <th className="p-2">Tim</th>
-              <th className="p-2">Metode</th>
-              <th className="p-2">PIC</th>
-              <th className="p-2">Target</th>
-              <th className="p-2">Status</th>
-              <th className="p-2">Item</th>
-              <th className="p-2" />
+              <th>Kode</th>
+              <th>Nama</th>
+              <th>Tim</th>
+              <th>Metode</th>
+              <th>PIC</th>
+              <th>Target</th>
+              <th>Status</th>
+              <th>Item</th>
+              <th />
             </tr>
           </thead>
           <tbody>
             {daftar?.length === 0 && (
               <tr>
-                <td colSpan={9} className="p-4 text-slate-500">
+                <td colSpan={9} className="p-4 text-redup">
                   Belum ada proyek.
                 </td>
               </tr>
             )}
             {daftar?.map((x) => (
-              <tr key={x.id} className="border-t hover:bg-slate-50">
-                <td className="p-2 font-mono">{x.code}</td>
-                <td className="p-2">
+              <tr key={x.id}>
+                <td className="font-mono">{x.code}</td>
+                <td>
                   <button
                     type="button"
-                    className="font-medium text-navy-700 hover:underline"
-                    onClick={() => setPilih(x.id)}
+                    className="font-medium text-primer2 dark:text-blue-300 hover:underline"
+                    onClick={() => p.bukaPapan(x)}
                   >
                     {x.name}
                   </button>
                 </td>
-                <td className="p-2">{x.nama_tim}</td>
-                <td className="p-2 capitalize">{x.metode}</td>
-                <td className="p-2">{x.nama_pic ?? '—'}</td>
-                <td className="p-2">{fmtTanggal(x.target)}</td>
-                <td className="p-2">
+                <td>{x.nama_tim}</td>
+                <td className="capitalize">{x.metode}</td>
+                <td>{x.nama_pic ?? '—'}</td>
+                <td>{fmtTanggal(x.target)}</td>
+                <td>
                   <Lencana
                     teks={STATUS_PROYEK[x.status]}
                     warna={x.status === 'active' ? 'cyan' : x.status === 'done' ? 'lime' : 'slate'}
                   />
                 </td>
-                <td className="p-2">
+                <td>
                   {x.item_selesai}/{x.jumlah_item}
-                  {x.item_lewat > 0 && <span className="ml-1 text-maroon-700">({x.item_lewat} lewat)</span>}
+                  {x.item_lewat > 0 && (
+                    <span className="ml-1 text-red-700 dark:text-red-400">({x.item_lewat} lewat)</span>
+                  )}
                 </td>
                 <td className="space-x-1 p-2 text-right">
-                  <Tombol kecil onClick={() => setPilih(x.id)}>
+                  <Tombol kecil onClick={() => p.bukaPapan(x)}>
                     Papan
                   </Tombol>
                   <Tombol
@@ -310,28 +299,41 @@ export function Proyek(p: { ref_: Ref; muatRef: () => Promise<void> }) {
   );
 }
 
-function Papan(p: { ref_: Ref; proyek: ProyekBaris; kembali: () => void }) {
+interface ProyekPapan {
+  id: string;
+  code: string;
+  name: string;
+  method: 'scrum' | 'kanban';
+  tim: string;
+  status: string;
+}
+
+export function Papan(p: { ref_: Ref; proyekId: string }) {
+  const [pr, setPr] = useState<ProyekPapan | null>(null);
   const [item, setItem] = useState<Item[]>([]);
   const [galat, setGalat] = useState<string | null>(null);
   const [form, setForm] = useState<Partial<Item> | null>(null);
   const [galatForm, setGalatForm] = useState<string | null>(null);
   const [seret, setSeret] = useState<string | null>(null);
   const [hanyaSaya, setHanyaSaya] = useState(false);
-  const kolom = p.ref_.status.filter((s) => s.metode === p.proyek.metode);
+  const kolom = p.ref_.status.filter((s) => s.metode === pr?.method);
   const jenis = p.ref_.jenisItem
-    .filter((j) => j.tim === p.proyek.tim)
+    .filter((j) => j.tim === pr?.tim)
     .sort((a, b) => Number(b.code === 'TASK') - Number(a.code === 'TASK'));
 
   const muat = useCallback(async () => {
     try {
-      setItem((await api<{ item: Item[] }>('GET', `/api/projects/${p.proyek.id}/board`)).item);
+      const r = await api<{ proyek: ProyekPapan; item: Item[] }>('GET', `/api/projects/${p.proyekId}/board`);
+      setPr(r.proyek);
+      setItem(r.item);
     } catch (e) {
       setGalat(pesanGalat(e));
     }
-  }, [p.proyek.id]);
+  }, [p.proyekId]);
+  const segar = useSegar();
   useEffect(() => {
-    void muat();
-  }, [muat]);
+    if (segar >= 0) void muat();
+  }, [muat, segar]);
 
   const pindah = async (id: string, status: string) => {
     const lama = item.find((i) => i.id === id);
@@ -362,7 +364,7 @@ function Papan(p: { ref_: Ref; proyek: ProyekBaris; kembali: () => void }) {
     };
     try {
       if (form.id) await api('PATCH', `/api/items/${form.id}`, badan);
-      else await api('POST', `/api/projects/${p.proyek.id}/items`, badan);
+      else await api('POST', `/api/projects/${p.proyekId}/items`, badan);
       setForm(null);
       await muat();
     } catch (x) {
@@ -384,11 +386,13 @@ function Papan(p: { ref_: Ref; proyek: ProyekBaris; kembali: () => void }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <Tombol onClick={p.kembali}>‹ Proyek</Tombol>
-        <h1 className="text-xl font-bold">
-          <span className="font-mono">{p.proyek.code}</span> · {p.proyek.name}
+        <h1 className="judul-halaman">
+          <span className="font-mono">{pr?.code}</span> · {pr?.name}
         </h1>
-        <Lencana teks={p.proyek.metode === 'scrum' ? 'Scrum' : 'Kanban'} warna="purple" />
+        <Lencana teks={pr?.method === 'kanban' ? 'Kanban' : 'Scrum'} warna="purple" />
+        <Tombol kecil onClick={() => void muat()}>
+          Muat ulang
+        </Tombol>
         <label className="ml-auto flex items-center gap-1 text-sm">
           <input type="checkbox" checked={hanyaSaya} onChange={(e) => setHanyaSaya(e.target.checked)} /> Item
           saya
@@ -417,7 +421,7 @@ function Papan(p: { ref_: Ref; proyek: ProyekBaris; kembali: () => void }) {
           return (
             <section
               key={k.code}
-              className={`flex w-64 shrink-0 flex-col rounded-lg bg-slate-200/70 ${seret ? 'outline-dashed outline-1 outline-slate-400' : ''}`}
+              className={`flex w-64 shrink-0 flex-col bg-panel2 border border-garis ${seret ? 'outline-dashed outline-1 outline-garis' : ''}`}
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
                 e.preventDefault();
@@ -426,16 +430,14 @@ function Papan(p: { ref_: Ref; proyek: ProyekBaris; kembali: () => void }) {
                 if (id) void pindah(id, k.code);
               }}
             >
-              <header
-                className={`rounded-t-lg border-b px-2 py-1.5 text-sm font-semibold ${kelasWarna(k.warna)}`}
-              >
+              <header className={`border-b px-2 py-1.5 text-sm font-semibold ${kelasWarna(k.warna)}`}>
                 {k.name}{' '}
                 <span className="font-normal">
                   ({isi.length}
                   {poin ? ` · ${poin} poin` : ''})
                 </span>
                 {k.wip !== null && isi.length > k.wip && (
-                  <span className="ml-1 text-maroon-700">melebihi WIP {k.wip}</span>
+                  <span className="ml-1 text-red-700 dark:text-red-400">melebihi WIP {k.wip}</span>
                 )}
               </header>
               <div className="min-h-24 flex-1 space-y-2 p-2">
@@ -452,9 +454,9 @@ function Papan(p: { ref_: Ref; proyek: ProyekBaris; kembali: () => void }) {
                       setGalatForm(null);
                       setForm(i);
                     }}
-                    className={`cursor-pointer rounded border bg-white p-2 text-sm shadow-sm hover:border-navy-700 ${i.lewat_target ? 'border-red-400' : 'border-slate-200'}`}
+                    className={`cursor-pointer border bg-panel p-2 text-sm shadow-sm hover:border-primer2 ${i.lewat_target ? 'border-red-400' : 'border-garis'}`}
                   >
-                    <div className="flex items-center gap-1 text-xs text-slate-500">
+                    <div className="flex items-center gap-1 text-xs text-redup">
                       <span className="font-mono">{i.kunci}</span>
                       <span>{i.kode_jenis}</span>
                       <span className="ml-auto">
@@ -462,17 +464,17 @@ function Papan(p: { ref_: Ref; proyek: ProyekBaris; kembali: () => void }) {
                       </span>
                     </div>
                     <p className="my-1 font-medium">{i.judul}</p>
-                    <div className="flex items-center gap-2 text-xs text-slate-600">
+                    <div className="flex items-center gap-2 text-xs text-redup">
                       <span className="truncate">{i.nama_pj ?? 'Belum ditugaskan'}</span>
-                      {i.poin !== null && <span className="rounded bg-slate-100 px-1">{i.poin} poin</span>}
+                      {i.poin !== null && <span className="rounded bg-panel2 px-1">{i.poin} poin</span>}
                       {i.target && (
-                        <span className={`ml-auto ${i.lewat_target ? 'text-maroon-700' : ''}`}>
+                        <span className={`ml-auto ${i.lewat_target ? 'text-red-700 dark:text-red-400' : ''}`}>
                           {fmtTanggal(i.target)}
                         </span>
                       )}
                     </div>
                     {i.progres > 0 && i.progres < 100 && (
-                      <div className="mt-1 h-1 rounded bg-slate-200">
+                      <div className="mt-1 h-1 rounded bg-garis">
                         <div
                           className={`h-1 rounded bg-cyan-600 ${LEBAR[Math.round(i.progres / 10)] ?? 'w-0'}`}
                         />
@@ -481,7 +483,7 @@ function Papan(p: { ref_: Ref; proyek: ProyekBaris; kembali: () => void }) {
                     {/* alternatif keyboard untuk seret */}
                     <select
                       aria-label={`Pindahkan ${i.kunci}`}
-                      className="mt-1 w-full rounded border border-slate-200 text-xs"
+                      className="mt-1 w-full border border-garis text-xs"
                       value={i.status}
                       onClick={(e) => e.stopPropagation()}
                       onChange={(e) => void pindah(i.id, e.target.value)}

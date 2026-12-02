@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, fmtTanggal, namaHari, pesanGalat, tambahHari, type Ref } from '../api';
-import { Isian, kelasInput, kelasInputPendek, Pesan, Tombol } from '../ui';
+import { Isian, kelasInput, kelasInputPendek, Pesan, Tombol, useSegar } from '../ui';
 
 interface Log {
   id: string;
@@ -35,9 +35,10 @@ export function Standup(p: { ref_: Ref }) {
       setGalat(pesanGalat(e));
     }
   }, [tgl, saya]);
+  const segar = useSegar();
   useEffect(() => {
-    void muat();
-  }, [muat]);
+    if (segar >= 0) void muat();
+  }, [muat, segar]);
 
   const simpan = async () => {
     setGalat(null);
@@ -56,7 +57,7 @@ export function Standup(p: { ref_: Ref }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="mr-2 text-xl font-bold">Standup harian</h1>
+        <h1 className="mr-2 judul-halaman">Standup harian</h1>
         <Tombol onClick={() => setTgl(tambahHari(tgl, -1))}>‹</Tombol>
         <input
           type="date"
@@ -69,15 +70,15 @@ export function Standup(p: { ref_: Ref }) {
           ›
         </Tombol>
         <Tombol onClick={() => setTgl(p.ref_.hariIni)}>Hari ini</Tombol>
-        <span className="text-slate-600">
+        <span className="text-redup">
           {namaHari(tgl)}, {fmtTanggal(tgl)}
         </span>
       </div>
       <Pesan teks={galat} />
       <Pesan teks={ok} jenis="ok" />
       {saya && !masaDepan && (
-        <section className="rounded-lg bg-white p-4 shadow-sm">
-          <h2 className="mb-3 font-semibold">Standup saya</h2>
+        <section className="panel">
+          <h2 className="mb-3 text-lg font-extrabold">Standup saya</h2>
           <div className="grid gap-3 md:grid-cols-3">
             <Isian label="Yang dikerjakan kemarin">
               <textarea
@@ -107,25 +108,25 @@ export function Standup(p: { ref_: Ref }) {
         </section>
       )}
       {p.ref_.saya.peran === 'admin' && data && (
-        <section className="rounded-lg bg-white p-4 shadow-sm">
-          <h2 className="mb-3 font-semibold">Standup tim ({lain.length})</h2>
+        <section className="panel">
+          <h2 className="mb-3 text-lg font-extrabold">Standup tim ({lain.length})</h2>
           {data.belumIsi.length > 0 && (
-            <p className="mb-3 text-sm text-amber-800">
+            <p className="mb-3 text-sm text-amber-700 dark:text-amber-300">
               Belum mengisi: {data.belumIsi.map((b) => b.nama).join(', ')}
             </p>
           )}
           <div className="grid gap-3 md:grid-cols-2">
             {lain.map((l) => (
-              <article key={l.id} className="rounded border border-slate-200 p-3 text-sm">
+              <article key={l.id} className="border border-garis p-3 text-sm">
                 <h3 className="font-semibold">{l.nama}</h3>
-                <p className="mt-1 text-xs uppercase text-slate-500">Kemarin</p>
+                <p className="mt-1 text-xs uppercase text-redup">Kemarin</p>
                 <p className="whitespace-pre-wrap">{l.kemarin || '—'}</p>
-                <p className="mt-1 text-xs uppercase text-slate-500">Hari ini</p>
+                <p className="mt-1 text-xs uppercase text-redup">Hari ini</p>
                 <p className="whitespace-pre-wrap">{l.hari_ini || '—'}</p>
                 {l.hambatan.trim() && (
                   <>
-                    <p className="mt-1 text-xs uppercase text-maroon-700">Hambatan</p>
-                    <p className="whitespace-pre-wrap text-maroon-700">{l.hambatan}</p>
+                    <p className="mt-1 text-xs uppercase text-red-700 dark:text-red-400">Hambatan</p>
+                    <p className="whitespace-pre-wrap text-red-700 dark:text-red-400">{l.hambatan}</p>
                   </>
                 )}
               </article>

@@ -1,3 +1,88 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Tema: nilai RGB (tanpa koma) agar bisa dipakai dengan opasitas Tailwind */
+:root {
+  color-scheme: light;
+  --c-latar: 238 242 247;
+  --c-panel: 255 255 255;
+  --c-panel2: 246 248 251;
+  --c-garis: 213 220 230;
+  --c-tepi: 19 41 75;
+  --c-teks: 15 23 42;
+  --c-redup: 91 103 120;
+  --c-primer: 19 41 75;
+  --c-primer2: 31 63 110;
+  --c-sorot: 230 246 251;
+}
+.dark {
+  color-scheme: dark;
+  --c-latar: 11 18 32;
+  --c-panel: 18 27 43;
+  --c-panel2: 24 35 55;
+  --c-garis: 42 56 80;
+  --c-tepi: 70 112 176;
+  --c-teks: 229 235 243;
+  --c-redup: 147 161 181;
+  --c-primer: 12 24 46;
+  --c-primer2: 43 90 160;
+  --c-sorot: 17 49 74;
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: rgb(var(--c-garis));
+  }
+  body {
+    @apply bg-latar text-teks antialiased;
+  }
+  select,
+  textarea,
+  input:not([type='checkbox']):not([type='radio']):not([type='range']) {
+    background-color: rgb(var(--c-panel));
+    color: inherit;
+  }
+}
+
+@layer components {
+  /* panel "timbul" ala Nuraline: tepi tipis + bayangan pejal kanan-bawah */
+  .panel {
+    @apply border border-tepi/40 bg-panel p-5 shadow-[4px_4px_0_0_rgb(var(--c-tepi))];
+  }
+  .tombol {
+    @apply inline-flex items-center gap-1.5 border-2 border-tepi bg-panel px-3 py-1.5 text-sm font-semibold text-teks
+      shadow-[2px_2px_0_0_rgb(var(--c-tepi))] transition-[transform,box-shadow] hover:bg-panel2
+      active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none disabled:opacity-50;
+  }
+  .tombol-utama {
+    @apply border-primer2 bg-primer2 text-white hover:bg-primer2/90 dark:text-white;
+  }
+  .tombol-bahaya {
+    @apply text-red-700 dark:text-red-400;
+  }
+  .tombol-kecil {
+    @apply px-2 py-0.5 text-xs;
+  }
+  .masukan {
+    @apply rounded-none border border-garis bg-panel px-2.5 py-1.5 text-sm text-teks placeholder:text-redup/70
+      focus:border-primer2 focus:outline-none focus:ring-2 focus:ring-primer2/30;
+  }
+  .tabel {
+    @apply w-full text-sm;
+  }
+  .tabel thead th {
+    @apply border-b-2 border-garis px-3 py-3 text-left text-xs font-bold uppercase tracking-wider text-redup;
+  }
+  .tabel tbody td {
+    @apply border-b border-garis/70 px-3 py-2.5 align-middle;
+  }
+  .tabel tbody tr:hover {
+    @apply bg-panel2;
+  }
+  .judul-halaman {
+    @apply text-2xl font-extrabold tracking-tight;
+  }
+}

@@ -1,6 +1,6 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 
-/** Dialog modal memakai <dialog> asli (fokus terkunci, Esc menutup). */
+/** Dialog modal memakai <dialog> asli (fokus terkunci, Esc menutup kecuali `wajib`). */
 export function Dialog(p: {
   judul: string;
   buka: boolean;
@@ -23,24 +23,24 @@ export function Dialog(p: {
       onCancel={(e) => {
         if (p.wajib) e.preventDefault();
       }}
-      className={`w-full ${p.lebar ?? 'max-w-lg'} rounded-lg p-0 shadow-xl backdrop:bg-slate-900/50`}
+      className={`w-full ${p.lebar ?? 'max-w-lg'} border border-tepi/50 bg-panel p-0 text-teks shadow-[6px_6px_0_0_rgb(var(--c-tepi))] backdrop:bg-black/50`}
     >
       {p.buka && (
         <div>
-          <div className="flex items-center justify-between rounded-t-lg bg-navy-800 px-4 py-2 text-white">
-            <h2 className="font-semibold">{p.judul}</h2>
+          <div className="flex items-center justify-between border-b-2 border-garis px-5 py-3">
+            <h2 className="text-lg font-extrabold">{p.judul}</h2>
             {!p.wajib && (
               <button
                 type="button"
                 onClick={p.tutup}
-                className="px-2 text-xl leading-none"
+                className="px-2 text-2xl leading-none text-redup hover:text-teks"
                 aria-label="Tutup"
               >
                 ×
               </button>
             )}
           </div>
-          <div className="max-h-[80vh] overflow-y-auto p-4">{p.children}</div>
+          <div className="max-h-[80vh] overflow-y-auto p-5">{p.children}</div>
         </div>
       )}
     </dialog>
@@ -50,17 +50,15 @@ export function Dialog(p: {
 export function Isian(p: { label: string; children: ReactNode; galat?: string | undefined; lebar?: string }) {
   return (
     <label className={`mb-3 block ${p.lebar ?? ''}`}>
-      <span className="mb-1 block text-sm font-medium text-slate-700">{p.label}</span>
+      <span className="mb-1 block text-sm font-bold">{p.label}</span>
       {p.children}
-      {p.galat && <span className="mt-1 block text-sm text-maroon-700">{p.galat}</span>}
+      {p.galat && <span className="mt-1 block text-sm text-red-600 dark:text-red-400">{p.galat}</span>}
     </label>
   );
 }
 
-const dasarInput =
-  'rounded border border-slate-300 px-2 py-1.5 text-sm focus:border-navy-700 focus:outline-none focus:ring-1 focus:ring-navy-700';
-export const kelasInput = `w-full ${dasarInput}`;
-export const kelasInputPendek = `w-auto ${dasarInput}`;
+export const kelasInput = 'masukan w-full';
+export const kelasInputPendek = 'masukan w-auto';
 
 export function Tombol(p: {
   children: ReactNode;
@@ -69,55 +67,102 @@ export function Tombol(p: {
   type?: 'button' | 'submit';
   disabled?: boolean;
   kecil?: boolean;
+  judul?: string;
 }) {
-  const warna =
-    p.jenis === 'utama'
-      ? 'bg-navy-800 text-white hover:bg-navy-700'
-      : p.jenis === 'bahaya'
-        ? 'bg-maroon-700 text-white hover:bg-red-800'
-        : 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-100';
+  const j = p.jenis === 'utama' ? 'tombol-utama' : p.jenis === 'bahaya' ? 'tombol-bahaya' : '';
   return (
     <button
       type={p.type ?? 'button'}
       onClick={p.onClick}
       disabled={p.disabled}
-      className={`rounded ${p.kecil ? 'px-2 py-0.5 text-xs' : 'px-3 py-1.5 text-sm'} font-medium ${warna} disabled:opacity-50`}
+      title={p.judul}
+      className={`tombol ${j} ${p.kecil ? 'tombol-kecil' : ''}`}
     >
       {p.children}
     </button>
   );
 }
 
-export function Pesan(p: { teks: string | null; jenis?: 'galat' | 'ok' }) {
+export function Pesan(p: { teks: string | null; jenis?: 'galat' | 'ok' | 'info' }) {
   if (!p.teks) return null;
+  const w =
+    p.jenis === 'ok'
+      ? 'border-lime-600 bg-lime-50 text-lime-900 dark:border-lime-700 dark:bg-lime-950/50 dark:text-lime-200'
+      : p.jenis === 'info'
+        ? 'border-amber-500 bg-amber-50 text-amber-900 dark:border-amber-600 dark:bg-amber-950/40 dark:text-amber-200'
+        : 'border-red-400 bg-red-50 text-red-800 dark:border-red-700 dark:bg-red-950/40 dark:text-red-200';
   return (
-    <div
-      role={p.jenis === 'ok' ? 'status' : 'alert'}
-      className={`mb-3 rounded border px-3 py-2 text-sm ${
-        p.jenis === 'ok'
-          ? 'border-lime-600 bg-lime-50 text-lime-900'
-          : 'border-red-300 bg-maroon-100 text-maroon-700'
-      }`}
-    >
+    <div role={p.jenis === 'ok' ? 'status' : 'alert'} className={`mb-4 border-l-4 px-4 py-2.5 text-sm ${w}`}>
       {p.teks}
     </div>
   );
 }
 
-/** Kelas warna dari token warna data (kategori/status). Daftar tetap agar Tailwind menyertakan kelasnya. */
+/** Warna data (kategori/status) — daftar tetap agar Tailwind menyertakan kelasnya; tiap warna punya varian gelap. */
 const WARNA: Record<string, string> = {
-  navy: 'bg-blue-100 text-blue-900 border-blue-300',
-  cyan: 'bg-cyan-100 text-cyan-900 border-cyan-300',
-  maroon: 'bg-red-100 text-red-900 border-red-300',
-  purple: 'bg-purple-100 text-purple-900 border-purple-300',
-  lime: 'bg-lime-100 text-lime-900 border-lime-400',
-  amber: 'bg-amber-100 text-amber-900 border-amber-300',
-  slate: 'bg-slate-200 text-slate-800 border-slate-300',
+  navy: 'bg-blue-50 text-blue-900 border-blue-400 dark:bg-blue-950/60 dark:text-blue-200 dark:border-blue-700',
+  cyan: 'bg-cyan-50 text-cyan-900 border-cyan-500 dark:bg-cyan-950/60 dark:text-cyan-200 dark:border-cyan-700',
+  maroon: 'bg-red-50 text-red-900 border-red-400 dark:bg-red-950/60 dark:text-red-200 dark:border-red-800',
+  purple:
+    'bg-purple-50 text-purple-900 border-purple-400 dark:bg-purple-950/60 dark:text-purple-200 dark:border-purple-700',
+  lime: 'bg-lime-50 text-lime-900 border-lime-600 dark:bg-lime-950/60 dark:text-lime-200 dark:border-lime-700',
+  amber:
+    'bg-amber-50 text-amber-900 border-amber-500 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-700',
+  slate:
+    'bg-slate-100 text-slate-800 border-slate-400 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-600',
 };
 export const kelasWarna = (w: string | null | undefined) => WARNA[w ?? 'slate'] ?? WARNA['slate'];
 
 export function Lencana(p: { teks: string; warna?: string | null | undefined }) {
   return (
-    <span className={`inline-block rounded border px-1.5 text-xs ${kelasWarna(p.warna)}`}>{p.teks}</span>
+    <span className={`inline-block border px-2 py-0.5 text-xs font-bold ${kelasWarna(p.warna)}`}>
+      {p.teks}
+    </span>
   );
 }
+
+/** Bingkai halaman: judul besar + aksi di kanan (pola Nuraline). */
+export function Halaman(p: { judul: ReactNode; aksi?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="judul-halaman">{p.judul}</h1>
+        {p.aksi && <div className="ml-auto flex flex-wrap items-center gap-2">{p.aksi}</div>}
+      </div>
+      {p.children}
+    </div>
+  );
+}
+
+// ───────── tema terang/gelap ─────────
+export type Tema = 'terang' | 'gelap';
+const KUNCI_TEMA = 'vora-tema';
+export function temaAwal(): Tema {
+  try {
+    const t = localStorage.getItem(KUNCI_TEMA);
+    if (t === 'terang' || t === 'gelap') return t;
+  } catch {
+    /* penyimpanan diblokir — pakai preferensi sistem */
+  }
+  return matchMedia('(prefers-color-scheme: dark)').matches ? 'gelap' : 'terang';
+}
+export function terapkanTema(t: Tema) {
+  document.documentElement.classList.toggle('dark', t === 'gelap');
+}
+export function useTema(): [Tema, () => void] {
+  const [t, setT] = useState<Tema>(temaAwal);
+  useEffect(() => {
+    terapkanTema(t);
+    try {
+      localStorage.setItem(KUNCI_TEMA, t);
+    } catch {
+      /* abaikan */
+    }
+  }, [t]);
+  return [t, () => setT((x) => (x === 'gelap' ? 'terang' : 'gelap'))];
+}
+
+// ───────── muat ulang saat tab diaktifkan ─────────
+/** Nilai ≥ 0 hanya untuk tab aktif; berubah setiap kali tab diaktifkan → halaman memuat ulang datanya. */
+export const SegarKonteks = createContext(0);
+export const useSegar = () => useContext(SegarKonteks);

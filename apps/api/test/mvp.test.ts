@@ -150,6 +150,9 @@ describe(
       const ref = await minta(staf, 'GET', '/api/ref');
       assert.equal(ref.j.saya.employeeId, id['kadek']);
       assert.equal(ref.j.saya.peran, 'staff');
+      assert.equal(ref.j.saya.nama, 'Kadek Staf');
+      const me = await minta(adm, 'GET', '/api/auth/me');
+      assert.equal(me.j.user.nama, 'Admin Vora', 'nama karyawan tertaut menggantikan nama akun');
       assert.equal(ref.j.status.filter((s: { metode: string }) => s.metode === 'scrum').length, 6);
       assert.equal((await minta(staf, 'GET', '/api/admin/teams')).status, 403);
       assert.equal(

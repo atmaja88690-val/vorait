@@ -77,10 +77,7 @@ export function buatApp({ config, db, rute = [] }: OpsiApp) {
   // Web statis (apps/web/dist) dari asal yang sama: tanpa CORS, cookie __Host- berlaku.
   const web = fileURLToPath(new URL('../../web/dist/', import.meta.url));
   if (existsSync(`${web}index.html`)) {
-    app.use(
-      '/static',
-      express.static(`${web}static`, { immutable: true, maxAge: '365d', index: false }),
-    );
+    app.use('/static', express.static(`${web}static`, { immutable: true, maxAge: '365d', index: false }));
     const indexHtml = readFileSync(`${web}index.html`);
     app.get(/^\/(?!api\/|static\/).*/, (_req, res) => {
       res.setHeader('Cache-Control', 'no-store');

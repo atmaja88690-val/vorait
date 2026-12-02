@@ -1,13 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { api, pasangCsrf, pesanGalat, saatSesiHabis, type Pengguna, type Ref } from './api';
-import { Dialog, Isian, kelasInput, Pesan, Tombol } from './ui';
-import { Beranda } from './halaman/Beranda';
-import { Kalender } from './halaman/Kalender';
-import { Standup } from './halaman/Standup';
-import { Proyek } from './halaman/Proyek';
-import { Admin } from './halaman/Admin';
-
-type Halaman = 'beranda' | 'kalender' | 'standup' | 'proyek' | 'admin';
+import { api, pasangCsrf, pesanGalat, saatSesiHabis, type Pengguna } from './api';
+import { Dialog, Isian, kelasInput, Pesan, Tombol, useTema } from './ui';
+import { Shell } from './Shell';
 
 export function App() {
   const [user, setUser] = useState<Pengguna | null | undefined>(undefined);
@@ -52,13 +46,14 @@ function Login(p: { masuk: (u: Pengguna) => void }) {
     }
   };
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-100 p-4">
-      <form onSubmit={kirim} className="w-full max-w-sm rounded-lg bg-white shadow">
-        <div className="rounded-t-lg bg-navy-800 px-5 py-4 text-white">
-          <h1 className="text-lg font-bold">Kegiatan Tim IT Vora</h1>
-          <p className="text-sm text-white/70">Masuk untuk melanjutkan</p>
-        </div>
-        <div className="p-5">
+    <div className="flex min-h-screen flex-col items-center justify-center gap-6 p-4">
+      <div className="text-center">
+        <h1 className="text-3xl font-extrabold tracking-tight">Kegiatan Tim IT Vora</h1>
+        <p className="text-redup">Kalender · Standup · Proyek & Papan</p>
+      </div>
+      <form onSubmit={kirim} className="panel w-full max-w-sm">
+        <h2 className="mb-4 text-lg font-extrabold">Masuk</h2>
+        <div>
           <Pesan teks={galat} />
           <Isian label="Email">
             <input
@@ -85,17 +80,18 @@ function Login(p: { masuk: (u: Pengguna) => void }) {
           </Tombol>
         </div>
       </form>
+      <TombolTema />
     </div>
   );
 }
 
 /** FR-62: pemberitahuan tertulis tentang data yang dipantau; persetujuan baca dicatat sekali. */
-function Pemberitahuan(p: { setuju: () => Promise<void> }) {
+export function Pemberitahuan(p: { setuju: () => Promise<void> }) {
   const [galat, setGalat] = useState<string | null>(null);
   return (
     <Dialog judul="Pemberitahuan pemantauan" buka wajib tutup={() => undefined}>
       <Pesan teks={galat} />
-      <div className="space-y-2 text-sm text-slate-700">
+      <div className="space-y-2 text-sm">
         <p>Aplikasi ini mencatat data kerja berikut untuk keperluan koordinasi Tim IT:</p>
         <ul className="list-disc pl-5">
           <li>kegiatan di kalender, standup harian (kemarin, hari ini, hambatan), dan item kerja proyek;</li>
@@ -121,7 +117,7 @@ function Pemberitahuan(p: { setuju: () => Promise<void> }) {
   );
 }
 
-function GantiSandi(p: { buka: boolean; tutup: () => void }) {
+export function GantiSandi(p: { buka: boolean; tutup: () => void }) {
   const [lama, setLama] = useState('');
   const [baru, setBaru] = useState('');
   const [ulang, setUlang] = useState('');
@@ -192,111 +188,11 @@ function GantiSandi(p: { buka: boolean; tutup: () => void }) {
   );
 }
 
-function Shell(p: { user: Pengguna; setUser: (u: Pengguna | null) => void; muatUlang: () => Promise<void> }) {
-  const [hal, setHal] = useState<Halaman>(() => (location.hash.slice(1) as Halaman) || 'beranda');
-  const [ref, setRef] = useState<Ref | null>(null);
-  const [galat, setGalat] = useState<string | null>(null);
-  const [sandi, setSandi] = useState(false);
-
-  const muatRef = useCallback(async () => {
-    try {
-      setRef(await api<Ref>('GET', '/api/ref'));
-    } catch (e) {
-      setGalat(pesanGalat(e));
-    }
-  }, []);
-  useEffect(() => {
-    void muatRef();
-  }, [muatRef]);
-  useEffect(() => {
-    location.hash = hal;
-  }, [hal]);
-
-  const keluar = async () => {
-    await api('POST', '/api/auth/logout').catch(() => undefined);
-    p.setUser(null);
-  };
-  const menu: [Halaman, string][] = [
-    ['beranda', 'Beranda'],
-    ['kalender', 'Kalender'],
-    ['standup', 'Standup'],
-    ['proyek', 'Proyek & Papan'],
-  ];
-  if (p.user.peran === 'admin') menu.push(['admin', 'Karyawan & Tim']);
-
+function TombolTema() {
+  const [t, ganti] = useTema();
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-900">
-      <header className="flex flex-wrap items-center gap-x-4 gap-y-1 bg-navy-800 px-4 py-2 text-white">
-        <span className="font-bold">Kegiatan Tim IT Vora</span>
-        <nav className="flex flex-wrap gap-1">
-          {menu.map(([k, l]) => (
-            <button
-              key={k}
-              type="button"
-              onClick={() => setHal(k)}
-              className={`rounded px-3 py-1 text-sm ${hal === k ? 'bg-white text-navy-800' : 'hover:bg-white/10'}`}
-            >
-              {l}
-            </button>
-          ))}
-        </nav>
-        <span className="ml-auto text-sm text-white/80">
-          {p.user.nama}
-          {p.user.peran === 'admin' ? ' · Administrator' : ''}
-        </span>
-        <button
-          type="button"
-          className="text-sm underline-offset-2 hover:underline"
-          onClick={() => setSandi(true)}
-        >
-          Ganti sandi
-        </button>
-        <button
-          type="button"
-          className="text-sm underline-offset-2 hover:underline"
-          onClick={() => void keluar()}
-        >
-          Keluar
-        </button>
-      </header>
-      <main className="mx-auto max-w-[1400px] p-4">
-        <Pesan teks={galat} />
-        {!p.user.employeeId && (
-          <Pesan
-            teks={
-              p.user.peran === 'admin'
-                ? 'Akun Anda belum terhubung ke data karyawan. Buka "Karyawan & Tim" → Tambah karyawan dengan email Anda untuk bisa mengisi standup dan kegiatan sendiri.'
-                : 'Akun Anda belum terhubung ke data karyawan — hubungi Administrator.'
-            }
-          />
-        )}
-        {ref &&
-          (hal === 'beranda' ? (
-            <Beranda ref_={ref} buka={setHal} />
-          ) : hal === 'kalender' ? (
-            <Kalender ref_={ref} />
-          ) : hal === 'standup' ? (
-            <Standup ref_={ref} />
-          ) : hal === 'proyek' ? (
-            <Proyek ref_={ref} muatRef={muatRef} />
-          ) : (
-            <Admin
-              muatRef={async () => {
-                await muatRef();
-                await p.muatUlang();
-              }}
-            />
-          ))}
-      </main>
-      {p.user.perluPersetujuan && (
-        <Pemberitahuan
-          setuju={async () => {
-            await api('POST', '/api/auth/notice-ack');
-            await p.muatUlang();
-          }}
-        />
-      )}
-      <GantiSandi buka={sandi} tutup={() => setSandi(false)} />
-    </div>
+    <button type="button" className="text-sm text-redup underline-offset-2 hover:underline" onClick={ganti}>
+      {t === 'gelap' ? 'Mode terang' : 'Mode gelap'}
+    </button>
   );
 }

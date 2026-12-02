@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { api, awalMinggu, fmtJam, fmtTanggal, namaHari, pesanGalat, tambahHari, type Ref } from '../api';
-import { Dialog, Isian, kelasInput, kelasInputPendek, kelasWarna, Pesan, Tombol } from '../ui';
+import { Dialog, Isian, kelasInput, kelasInputPendek, kelasWarna, Pesan, Tombol, useSegar } from '../ui';
 
 interface Kegiatan {
   id: string;
@@ -55,9 +55,10 @@ export function Kalender(p: { ref_: Ref }) {
       setGalat(pesanGalat(e));
     }
   }, [awal]);
+  const segar = useSegar();
   useEffect(() => {
-    void muat();
-  }, [muat]);
+    if (segar >= 0) void muat();
+  }, [muat, segar]);
 
   const orang = r.karyawan.filter((k) => !tim || k.tim.includes(tim));
   // pengguna sendiri di baris teratas
@@ -133,11 +134,11 @@ export function Kalender(p: { ref_: Ref }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="mr-2 text-xl font-bold">Kalender kegiatan</h1>
+        <h1 className="mr-2 judul-halaman">Kalender kegiatan</h1>
         <Tombol onClick={() => setAwal(tambahHari(awal, -7))}>‹</Tombol>
         <Tombol onClick={() => setAwal(awalMinggu(r.hariIni))}>Minggu ini</Tombol>
         <Tombol onClick={() => setAwal(tambahHari(awal, 7))}>›</Tombol>
-        <span className="text-slate-600">
+        <span className="text-redup">
           {fmtTanggal(hari[0])} – {fmtTanggal(hari[6])}
         </span>
         <select
@@ -160,13 +161,13 @@ export function Kalender(p: { ref_: Ref }) {
       </div>
       <div className="flex flex-wrap gap-2 text-xs">
         {r.kategori.map((k) => (
-          <span key={k.id} className={`rounded border px-1.5 ${kelasWarna(k.warna)}`}>
+          <span key={k.id} className={`border px-1.5 ${kelasWarna(k.warna)}`}>
             {k.name}
           </span>
         ))}
       </div>
       <Pesan teks={galat} />
-      <div className="overflow-x-auto rounded-lg bg-white shadow-sm">
+      <div className="panel overflow-x-auto p-0">
         <table className="w-full min-w-[900px] table-fixed border-collapse text-sm">
           <thead>
             <tr>
@@ -176,7 +177,7 @@ export function Kalender(p: { ref_: Ref }) {
                 return (
                   <th
                     key={d}
-                    className={`border-b border-r p-2 text-left font-medium ${d === r.hariIni ? 'bg-cyan-50' : ''} ${libur || namaHari(d) === 'Min' ? 'text-maroon-700' : ''}`}
+                    className={`border-b border-r p-2 text-left font-medium ${d === r.hariIni ? 'bg-sorot' : ''} ${libur || namaHari(d) === 'Min' ? 'text-red-700 dark:text-red-400' : ''}`}
                     title={libur?.nama}
                   >
                     {namaHari(d)} {Number(d.slice(8))}
@@ -189,7 +190,7 @@ export function Kalender(p: { ref_: Ref }) {
           <tbody>
             {orang.length === 0 && (
               <tr>
-                <td colSpan={8} className="p-4 text-slate-500">
+                <td colSpan={8} className="p-4 text-redup">
                   Belum ada karyawan. Administrator menambahkannya di menu Karyawan &amp; Tim.
                 </td>
               </tr>
@@ -200,7 +201,7 @@ export function Kalender(p: { ref_: Ref }) {
                 {hari.map((d) => (
                   <td
                     key={d}
-                    className={`h-20 border-b border-r p-1 ${d === r.hariIni ? 'bg-cyan-50/50' : ''} ${bolehUbah(o.id) ? 'cursor-pointer hover:bg-slate-50' : ''}`}
+                    className={`h-20 border-b border-r p-1 ${d === r.hariIni ? 'bg-sorot/60' : ''} ${bolehUbah(o.id) ? 'cursor-pointer hover:bg-panel2' : ''}`}
                     onClick={() => baru(o.id, d)}
                   >
                     {data?.kegiatan
@@ -213,7 +214,7 @@ export function Kalender(p: { ref_: Ref }) {
                             e.stopPropagation();
                             ubah(k);
                           }}
-                          className={`mb-1 block w-full truncate rounded border px-1 text-left text-xs ${kelasWarna(kat.get(k.kategori)?.warna)} ${k.status === 'cancelled' ? 'line-through opacity-60' : ''} ${k.status === 'plan' && d <= r.hariIni ? 'ring-1 ring-amber-500' : ''}`}
+                          className={`mb-1 block w-full truncate border px-1 text-left text-xs ${kelasWarna(kat.get(k.kategori)?.warna)} ${k.status === 'cancelled' ? 'line-through opacity-60' : ''} ${k.status === 'plan' && d <= r.hariIni ? 'ring-1 ring-amber-500' : ''}`}
                           title={`${k.judul} — ${STATUS[k.status]}`}
                         >
                           {k.sepanjang_hari ? '' : `${fmtJam(k.mulai)} `}
@@ -227,7 +228,7 @@ export function Kalender(p: { ref_: Ref }) {
           </tbody>
         </table>
       </div>
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-redup">
         Klik sel kosong untuk menambah kegiatan (baris sendiri; Administrator semua baris). Bingkai jingga =
         rencana yang tanggalnya sudah tiba (perlu dikonfirmasi Terlaksana/Batal).
       </p>
@@ -240,7 +241,7 @@ export function Kalender(p: { ref_: Ref }) {
         {form && (
           <form onSubmit={simpan}>
             <Pesan teks={galatForm} />
-            <p className="mb-3 text-sm text-slate-600">
+            <p className="mb-3 text-sm text-redup">
               {r.karyawan.find((k) => k.id === form.karyawanId)?.nama}
             </p>
             <fieldset disabled={hanyaLihat}>

@@ -90,7 +90,9 @@ export function muatSesi(db: Db, o: OpsiSesi): RequestHandler {
         employee_id: string | null;
         perlu_segar: boolean;
       }>(
-        `SELECT s.user_id, s.csrf_token, u.display_name,
+        `SELECT s.user_id, s.csrf_token,
+                coalesce((SELECT e.full_name FROM ds_monitoring.employees e
+                           WHERE e.user_id = u.id AND e.deleted_at IS NULL LIMIT 1), u.display_name) AS display_name,
                 (u.is_framework_admin OR EXISTS (
                    SELECT 1 FROM studio.user_roles ur JOIN studio.app_roles ar ON ar.id = ur.role_id
                     WHERE ur.user_id = u.id AND ar.code = 'admin' AND ar.deleted_at IS NULL)) AS admin,

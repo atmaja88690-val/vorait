@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { api, pesanGalat } from '../api';
-import { Dialog, Isian, kelasInput, Lencana, Pesan, Tombol } from '../ui';
+import { Dialog, Isian, kelasInput, Lencana, Pesan, Tombol, useSegar } from '../ui';
 
 interface TimBaris {
   id: string;
@@ -32,7 +32,8 @@ interface FormKaryawan {
   punyaAkun: boolean;
 }
 
-export function Admin(p: { muatRef: () => Promise<void> }) {
+export function Admin(p: { bagian: 'karyawan' | 'tim'; muatRef: () => Promise<void> }) {
+  const [nonaktif, setNonaktif] = useState(false);
   const [tim, setTim] = useState<TimBaris[]>([]);
   const [kar, setKar] = useState<Karyawan[]>([]);
   const [tanpa, setTanpa] = useState<{ id: string; email: string; nama: string }[]>([]);
@@ -59,9 +60,10 @@ export function Admin(p: { muatRef: () => Promise<void> }) {
       setGalat(pesanGalat(e));
     }
   }, []);
+  const segar = useSegar();
   useEffect(() => {
-    void muat();
-  }, [muat]);
+    if (segar >= 0) void muat();
+  }, [muat, segar]);
 
   const selesai = async (pesan: string) => {
     setFTim(null);
@@ -128,13 +130,15 @@ export function Admin(p: { muatRef: () => Promise<void> }) {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold">Karyawan &amp; Tim</h1>
-      <Pesan teks={galat} />
-      <Pesan teks={ok} jenis="ok" />
-      <section className="rounded-lg bg-white p-4 shadow-sm">
-        <div className="mb-2 flex items-center">
-          <h2 className="font-semibold">Tim</h2>
-          <div className="ml-auto">
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="judul-halaman">{p.bagian === 'tim' ? 'Tim' : 'Karyawan'}</h1>
+        <div className="ml-auto flex items-center gap-3">
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={nonaktif} onChange={(e) => setNonaktif(e.target.checked)} />{' '}
+            Tampilkan yang nonaktif
+          </label>
+          <Tombol onClick={() => void muat()}>Muat ulang</Tombol>
+          {p.bagian === 'tim' ? (
             <Tombol
               jenis="utama"
               onClick={() => {
@@ -144,50 +148,7 @@ export function Admin(p: { muatRef: () => Promise<void> }) {
             >
               + Tim
             </Tombol>
-          </div>
-        </div>
-        <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left">
-            <tr>
-              <th className="p-2">Kode</th>
-              <th className="p-2">Nama</th>
-              <th className="p-2">Metode bawaan</th>
-              <th className="p-2">Anggota</th>
-              <th className="p-2">Status</th>
-              <th className="p-2" />
-            </tr>
-          </thead>
-          <tbody>
-            {tim.map((t) => (
-              <tr key={t.id} className="border-t">
-                <td className="p-2 font-mono">{t.code}</td>
-                <td className="p-2">{t.name}</td>
-                <td className="p-2 capitalize">{t.metode}</td>
-                <td className="p-2">{t.anggota}</td>
-                <td className="p-2">
-                  {t.aktif ? <Lencana teks="Aktif" warna="lime" /> : <Lencana teks="Nonaktif" />}
-                </td>
-                <td className="p-2 text-right">
-                  <Tombol
-                    kecil
-                    onClick={() => {
-                      setGalatForm(null);
-                      setFTim(t);
-                    }}
-                  >
-                    Ubah
-                  </Tombol>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
-
-      <section className="rounded-lg bg-white p-4 shadow-sm">
-        <div className="mb-2 flex items-center">
-          <h2 className="font-semibold">Karyawan</h2>
-          <div className="ml-auto">
+          ) : (
             <Tombol
               jenis="utama"
               onClick={() => {
@@ -205,74 +166,121 @@ export function Admin(p: { muatRef: () => Promise<void> }) {
             >
               + Karyawan
             </Tombol>
-          </div>
+          )}
         </div>
-        {tanpa.length > 0 && (
-          <p className="mb-2 text-sm text-amber-800">
-            Akun tanpa data karyawan: {tanpa.map((t) => t.email).join(', ')} — tambah karyawan dengan email
-            yang sama untuk menautkannya.
-          </p>
-        )}
-        <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left">
-            <tr>
-              <th className="p-2">Nama</th>
-              <th className="p-2">Email login</th>
-              <th className="p-2">Tim</th>
-              <th className="p-2">Peran</th>
-              <th className="p-2">Status</th>
-              <th className="p-2" />
-            </tr>
-          </thead>
-          <tbody>
-            {kar.map((k) => (
-              <tr key={k.id} className="border-t">
-                <td className="p-2">{k.nama}</td>
-                <td className="p-2">{k.email ?? <span className="text-slate-400">tanpa akun</span>}</td>
-                <td className="p-2">
-                  {k.tim.map((t) => tim.find((x) => x.id === t)?.name ?? '?').join(', ') || '—'}
-                </td>
-                <td className="p-2">{k.admin ? 'Administrator' : k.akun ? 'Staf' : '—'}</td>
-                <td className="space-x-1 p-2">
-                  {k.aktif ? <Lencana teks="Aktif" warna="lime" /> : <Lencana teks="Nonaktif" />}
-                  {k.terkunci && <Lencana teks="Terkunci" warna="maroon" />}
-                </td>
-                <td className="space-x-1 p-2 text-right">
-                  <Tombol
-                    kecil
-                    onClick={() => {
-                      setGalatForm(null);
-                      setFKar({
-                        id: k.id,
-                        nama: k.nama,
-                        email: k.email ?? '',
-                        sandiAwal: '',
-                        admin: Boolean(k.admin),
-                        aktif: k.aktif,
-                        timIds: k.tim,
-                        punyaAkun: Boolean(k.akun),
-                      });
-                    }}
-                  >
-                    Ubah
-                  </Tombol>
-                  {k.akun && (
-                    <Tombol
-                      kecil
-                      onClick={() => {
-                        setGalatForm(null);
-                        setFReset({ id: k.id, nama: k.nama, sandi: '' });
-                      }}
-                    >
-                      Reset sandi
-                    </Tombol>
-                  )}
-                </td>
+      </div>
+      <Pesan teks={galat} />
+      <Pesan teks={ok} jenis="ok" />
+      {p.bagian === 'tim' && (
+        <section className="panel p-0">
+          <table className="tabel">
+            <thead>
+              <tr>
+                <th>Kode</th>
+                <th>Nama</th>
+                <th>Metode bawaan</th>
+                <th>Anggota</th>
+                <th>Status</th>
+                <th />
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
+            </thead>
+            <tbody>
+              {tim
+                .filter((t) => nonaktif || t.aktif)
+                .map((t) => (
+                  <tr key={t.id}>
+                    <td className="font-mono">{t.code}</td>
+                    <td>{t.name}</td>
+                    <td className="capitalize">{t.metode}</td>
+                    <td>{t.anggota}</td>
+                    <td>{t.aktif ? <Lencana teks="Aktif" warna="lime" /> : <Lencana teks="Nonaktif" />}</td>
+                    <td className="text-right">
+                      <Tombol
+                        kecil
+                        onClick={() => {
+                          setGalatForm(null);
+                          setFTim(t);
+                        }}
+                      >
+                        Ubah
+                      </Tombol>
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+
+      {p.bagian === 'karyawan' && (
+        <section className="panel p-0">
+          {tanpa.length > 0 && (
+            <p className="border-b border-garis px-4 py-3 text-sm text-amber-700 dark:text-amber-300">
+              Akun tanpa data karyawan: {tanpa.map((t) => t.email).join(', ')} — tambah karyawan dengan email
+              yang sama untuk menautkannya.
+            </p>
+          )}
+          <table className="tabel">
+            <thead>
+              <tr>
+                <th>Nama</th>
+                <th>Email login</th>
+                <th>Tim</th>
+                <th>Peran</th>
+                <th>Status</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {kar
+                .filter((k) => nonaktif || k.aktif)
+                .map((k) => (
+                  <tr key={k.id}>
+                    <td>{k.nama}</td>
+                    <td>{k.email ?? <span className="text-redup/70">tanpa akun</span>}</td>
+                    <td>{k.tim.map((t) => tim.find((x) => x.id === t)?.name ?? '?').join(', ') || '—'}</td>
+                    <td>{k.admin ? 'Administrator' : k.akun ? 'Staf' : '—'}</td>
+                    <td className="space-x-1 p-2">
+                      {k.aktif ? <Lencana teks="Aktif" warna="lime" /> : <Lencana teks="Nonaktif" />}
+                      {k.terkunci && <Lencana teks="Terkunci" warna="maroon" />}
+                    </td>
+                    <td className="space-x-1 p-2 text-right">
+                      <Tombol
+                        kecil
+                        onClick={() => {
+                          setGalatForm(null);
+                          setFKar({
+                            id: k.id,
+                            nama: k.nama,
+                            email: k.email ?? '',
+                            sandiAwal: '',
+                            admin: Boolean(k.admin),
+                            aktif: k.aktif,
+                            timIds: k.tim,
+                            punyaAkun: Boolean(k.akun),
+                          });
+                        }}
+                      >
+                        Ubah
+                      </Tombol>
+                      {k.akun && (
+                        <Tombol
+                          kecil
+                          onClick={() => {
+                            setGalatForm(null);
+                            setFReset({ id: k.id, nama: k.nama, sandi: '' });
+                          }}
+                        >
+                          Reset sandi
+                        </Tombol>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </section>
+      )}
 
       <Dialog judul={fTim?.id ? 'Ubah tim' : 'Tim baru'} buka={fTim !== null} tutup={() => setFTim(null)}>
         {fTim && (
@@ -316,7 +324,7 @@ export function Admin(p: { muatRef: () => Promise<void> }) {
               </label>
             )}
             {!fTim.id && (
-              <p className="mb-3 text-xs text-slate-500">
+              <p className="mb-3 text-xs text-redup">
                 Jenis item bawaan dibuat otomatis: Tugas, Bug, Story, Dukungan.
               </p>
             )}
@@ -366,14 +374,14 @@ export function Admin(p: { muatRef: () => Promise<void> }) {
                   </Isian>
                 )}
                 {emailAda && (
-                  <p className="mb-3 text-sm text-cyan-800">
+                  <p className="mb-3 text-sm text-cyan-700 dark:text-cyan-300">
                     Akun dengan email ini sudah ada — akan ditautkan ke karyawan ini.
                   </p>
                 )}
               </>
             )}
             <fieldset className="mb-3">
-              <legend className="mb-1 text-sm font-medium text-slate-700">Tim</legend>
+              <legend className="mb-1 text-sm font-medium text-teks">Tim</legend>
               <div className="flex flex-wrap gap-3">
                 {tim.map((t) => (
                   <label key={t.id} className="flex items-center gap-1 text-sm">
@@ -392,7 +400,7 @@ export function Admin(p: { muatRef: () => Promise<void> }) {
                     {t.name}
                   </label>
                 ))}
-                {tim.length === 0 && <span className="text-sm text-slate-500">Belum ada tim.</span>}
+                {tim.length === 0 && <span className="text-sm text-redup">Belum ada tim.</span>}
               </div>
             </fieldset>
             {(fKar.punyaAkun || (!fKar.id && fKar.email && !emailAda)) && (
