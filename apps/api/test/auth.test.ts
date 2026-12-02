@@ -49,6 +49,7 @@ describe('T-010 autentikasi', { skip: !ADMIN && 'UJI_PG_ADMIN_URL tidak diisi' }
       HOST: '127.0.0.1',
       PORT: 0,
       PUBLIC_ORIGIN: ORIGIN,
+      PUBLIC_ORIGIN_EXTRA: [],
       TLS_CERT: 'mode-https-uji', // hanya membuat app berperilaku HTTPS (cookie Secure, HSTS)
       TLS_KEY: 'mode-https-uji',
       PG_HOST: process.env['UJI_PG_HOST'] ?? '/tmp',

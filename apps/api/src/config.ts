@@ -11,6 +11,17 @@ const Skema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(5926),
   /** Asal publik untuk cek header Origin, mis. https://kegiatan-it.duckdns.org:5926 */
   PUBLIC_ORIGIN: z.string().url(),
+  /** asal tambahan yang diizinkan (dipisah koma), mis. alamat Tailscale Funnel untuk HP di luar kantor */
+  PUBLIC_ORIGIN_EXTRA: z
+    .string()
+    .default('')
+    .transform((v) =>
+      v
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean),
+    )
+    .pipe(z.array(z.string().url().startsWith('https://'))),
   /** Kosong = HTTP polos (hanya untuk uji lokal); produksi wajib berisi. */
   TLS_CERT: z.string().default(''),
   TLS_KEY: z.string().default(''),

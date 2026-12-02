@@ -60,6 +60,7 @@ describe('T-009 kerangka API', { skip: !ADMIN && 'UJI_PG_ADMIN_URL tidak diisi' 
       HOST: '127.0.0.1',
       PORT: 0,
       PUBLIC_ORIGIN: ORIGIN,
+      PUBLIC_ORIGIN_EXTRA: [],
       TLS_CERT: '',
       TLS_KEY: '',
       PG_HOST: process.env['UJI_PG_HOST'] ?? '/tmp',

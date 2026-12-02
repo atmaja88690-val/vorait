@@ -60,6 +60,7 @@ describe(
         HOST: '127.0.0.1',
         PORT: 0,
         PUBLIC_ORIGIN: ORIGIN,
+        PUBLIC_ORIGIN_EXTRA: ['https://bsiint03.tail2f6b73.ts.net:10000'],
         TLS_CERT: 'mode-https-uji',
         TLS_KEY: 'mode-https-uji',
         PG_HOST: process.env['UJI_PG_HOST'] ?? '/tmp',
@@ -93,6 +94,21 @@ describe(
       await new Promise((r) => srv.close(r));
       await pool.end();
       await d.hapus();
+    });
+
+    test('asal tambahan (Funnel) diterima untuk login; asal lain tetap 403', async () => {
+      const lewat = await fetch(`${dasar}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: 'https://bsiint03.tail2f6b73.ts.net:10000' },
+        body: JSON.stringify({ email: 'admin@vora.local', sandi: SANDI_ADMIN }),
+      });
+      assert.equal(lewat.status, 200);
+      const asing = await fetch(`${dasar}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: 'https://bsiint03.tail2f6b73.ts.net:8443' },
+        body: JSON.stringify({ email: 'admin@vora.local', sandi: SANDI_ADMIN }),
+      });
+      assert.equal(asing.status, 403, 'port lain = asal lain');
     });
 
     test('rute MVP wajib masuk; /api tak dikenal tetap 404', async () => {

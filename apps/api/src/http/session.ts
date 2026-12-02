@@ -135,7 +135,7 @@ const AMAN = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /**
  * CSRF (Design §4): untuk metode selain GET/HEAD/OPTIONS —
- *  1) header Origin, bila ada, harus sama dengan PUBLIC_ORIGIN;
+ *  1) header Origin, bila ada, harus salah satu asal yang diizinkan (PUBLIC_ORIGIN + PUBLIC_ORIGIN_EXTRA);
  *  2) badan harus JSON (menutup jalur <form> lintas situs);
  *  3) bila ada sesi, X-CSRF-Token wajib sama dengan token sesi.
  * Tanpa sesi tidak ada yang dilindungi; rute yang butuh sesi menolak dengan 401 lewat wajibMasuk.
@@ -145,12 +145,14 @@ const AMAN = new Set(['GET', 'HEAD', 'OPTIONS']);
  */
 const TANPA_TOKEN = new Set(['/api/auth/login']);
 
-export function cekCsrf(publicOrigin: string): RequestHandler {
-  const asal = new URL(publicOrigin).origin;
+export function cekCsrf(publicOrigin: string | string[]): RequestHandler {
+  const asal = new Set(
+    (Array.isArray(publicOrigin) ? publicOrigin : [publicOrigin]).map((u) => new URL(u).origin),
+  );
   return (req, res, next) => {
     if (AMAN.has(req.method)) return next();
     const origin = req.headers.origin;
-    if (origin && origin !== asal)
+    if (origin && !asal.has(origin))
       return next(new GalatApi('CSRF_FAILED', 'Asal permintaan tidak diizinkan'));
     const panjang = Number(req.headers['content-length'] ?? 0);
     if ((panjang > 0 || req.headers['transfer-encoding']) && !req.is('application/json')) {

@@ -49,7 +49,7 @@ export function buatApp({ config, db, rute = [] }: OpsiApp) {
   app.use(laju);
   app.use(express.json({ limit: '1mb' }));
   app.use(muatSesi(db, opsiSesi));
-  app.use(cekCsrf(config.PUBLIC_ORIGIN));
+  app.use(cekCsrf([config.PUBLIC_ORIGIN, ...config.PUBLIC_ORIGIN_EXTRA]));
 
   app.get('/api/health', async (_req, res) => {
     let dbOk = false;
