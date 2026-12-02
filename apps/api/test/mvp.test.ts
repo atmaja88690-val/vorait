@@ -99,6 +99,11 @@ describe(
       assert.equal((await minta(null, 'GET', '/api/ref')).status, 401);
       assert.equal((await minta(null, 'GET', '/api/projects')).status, 401);
       assert.equal((await minta(null, 'GET', '/api/tidak-ada')).status, 404);
+      // gerbang bersama: semua jalur di bawah awalan MVP menolak tanpa sesi, termasuk yang tak dikenal
+      assert.equal((await minta(null, 'GET', '/api/admin/tidak-ada')).status, 401);
+      assert.equal((await minta(null, 'GET', '/api/admin/link-self')).status, 401);
+      assert.equal((await minta(null, 'POST', '/api/admin/link-self', { nama: 'x' })).status, 401);
+      assert.equal((await minta(null, 'GET', '/api/calendar/apa-saja')).status, 401);
     });
 
     test('admin: tim (+ jenis item bawaan), karyawan baru dengan akun, tautkan akun admin sendiri', async () => {

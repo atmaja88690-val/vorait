@@ -39,7 +39,18 @@ function set(peta: Record<string, unknown>, mulai = 2): { sql: string; nilai: un
 export function ruteMvp(db: Db): Router {
   const r = express.Router();
   // semua rute MVP wajib sesi; rute /api lain yang tidak dikenal tetap 404
-  r.use(/^\/api\/(ref|dashboard|standup|calendar|projects|items|admin)(\/|$)/, wajibMasuk);
+  r.use(
+    [
+      '/api/ref',
+      '/api/dashboard',
+      '/api/standup',
+      '/api/calendar',
+      '/api/projects',
+      '/api/items',
+      '/api/admin',
+    ],
+    wajibMasuk,
+  );
 
   const tx = <T>(k: KonteksDb, fn: (c: pg.PoolClient) => Promise<T>) => denganTx(db, k, fn);
 
