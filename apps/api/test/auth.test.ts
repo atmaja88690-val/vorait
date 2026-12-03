@@ -15,7 +15,7 @@ describe('T-010 autentikasi', { skip: !ADMIN && 'UJI_PG_ADMIN_URL tidak diisi' }
   const servers: http.Server[] = [];
   let dasar = ''; // app mode HTTPS (cookie __Host-, Secure) dilayani lewat http lokal
   let dasarLaju = ''; // app dengan batas login 3/menit
-  const ORIGIN = 'https://kegiatan-it.duckdns.org:5926';
+  const ORIGIN = 'https://aplikasi.contoh.test:5926';
   const SANDI = 'Sandi-Uji-Vora-2026';
   const ids: Record<string, string> = {};
 

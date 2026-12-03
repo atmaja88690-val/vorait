@@ -1,0 +1,11 @@
+server-url.local
+www/offline.html
+android/app/release/
+android/app/build/
+android/.gradle/
+android/build/
+*.keystore
+*.jks
+keystore.properties
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/public/

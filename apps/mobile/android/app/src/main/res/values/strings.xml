@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Kegiatan IT Vora</string>
+    <string name="title_activity_main">Kegiatan IT Vora</string>
+    <string name="package_name">com.vora.kegiatanit</string>
+    <string name="custom_url_scheme">com.vora.kegiatanit</string>
+</resources>

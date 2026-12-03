@@ -1,0 +1,15 @@
+{
+  "name": "@vorait/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Aplikasi Android (Capacitor) — membuka situs Kegiatan Tim IT Vora di WebView tanpa bilah alamat",
+  "scripts": {
+    "siapkan": "node alat/siapkan.mjs",
+    "sinkron": "node alat/siapkan.mjs && cap sync android"
+  },
+  "devDependencies": {
+    "@capacitor/android": "8.3.7",
+    "@capacitor/cli": "8.3.7",
+    "@capacitor/core": "8.3.7"
+  }
+}

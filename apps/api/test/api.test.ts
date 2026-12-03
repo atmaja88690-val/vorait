@@ -19,7 +19,7 @@ describe('T-009 kerangka API', { skip: !ADMIN && 'UJI_PG_ADMIN_URL tidak diisi' 
   let server: http.Server;
   let dasar = '';
   let config: Config;
-  const ORIGIN = 'https://kegiatan-it.duckdns.org:5926';
+  const ORIGIN = 'https://aplikasi.contoh.test:5926';
   let userId = '';
   let empId = '';
 

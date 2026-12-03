@@ -17,7 +17,7 @@ describe(
     let pool: pg.Pool;
     let srv: http.Server;
     let dasar = '';
-    const ORIGIN = 'https://kegiatan-it.duckdns.org:5926';
+    const ORIGIN = 'https://aplikasi.contoh.test:5926';
     const SANDI_ADMIN = 'Kopi-Pagi-Bali-2026';
     let hari = '';
 
@@ -60,7 +60,7 @@ describe(
         HOST: '127.0.0.1',
         PORT: 0,
         PUBLIC_ORIGIN: ORIGIN,
-        PUBLIC_ORIGIN_EXTRA: ['https://bsiint03.tail2f6b73.ts.net:10000'],
+        PUBLIC_ORIGIN_EXTRA: ['https://hp.contoh.test:10000'],
         TLS_CERT: 'mode-https-uji',
         TLS_KEY: 'mode-https-uji',
         PG_HOST: process.env['UJI_PG_HOST'] ?? '/tmp',
@@ -99,13 +99,13 @@ describe(
     test('asal tambahan (Funnel) diterima untuk login; asal lain tetap 403', async () => {
       const lewat = await fetch(`${dasar}/api/auth/login`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', origin: 'https://bsiint03.tail2f6b73.ts.net:10000' },
+        headers: { 'content-type': 'application/json', origin: 'https://hp.contoh.test:10000' },
         body: JSON.stringify({ email: 'admin@vora.local', sandi: SANDI_ADMIN }),
       });
       assert.equal(lewat.status, 200);
       const asing = await fetch(`${dasar}/api/auth/login`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', origin: 'https://bsiint03.tail2f6b73.ts.net:8443' },
+        headers: { 'content-type': 'application/json', origin: 'https://hp.contoh.test:8443' },
         body: JSON.stringify({ email: 'admin@vora.local', sandi: SANDI_ADMIN }),
       });
       assert.equal(asing.status, 403, 'port lain = asal lain');

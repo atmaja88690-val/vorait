@@ -9,7 +9,7 @@ const Skema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('production'),
   HOST: z.string().default('127.0.0.1'),
   PORT: z.coerce.number().int().min(1).max(65535).default(5926),
-  /** Asal publik untuk cek header Origin, mis. https://kegiatan-it.duckdns.org:5926 */
+  /** Asal publik untuk cek header Origin, mis. https://aplikasi.contoh.test:5926 */
   PUBLIC_ORIGIN: z.string().url(),
   /** asal tambahan yang diizinkan (dipisah koma), mis. alamat Tailscale Funnel untuk HP di luar kantor */
   PUBLIC_ORIGIN_EXTRA: z
