@@ -8,8 +8,9 @@
     "sinkron": "node alat/siapkan.mjs && cap sync android"
   },
   "devDependencies": {
-    "@capacitor/android": "8.3.7",
-    "@capacitor/cli": "8.3.7",
-    "@capacitor/core": "8.3.7"
+    "@capacitor/android": "8.6.3",
+    "@capacitor/cli": "8.6.3",
+    "@capacitor/core": "8.6.3",
+    "typescript": "5.6.3"
   }
 }

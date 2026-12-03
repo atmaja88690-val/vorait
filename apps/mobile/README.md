@@ -8,7 +8,7 @@ Alamat tidak tampil di layar aplikasi, tetapi tetap ada di dalam berkas APK: ini
 bukan merahasiakan. Perlindungan yang sesungguhnya tetap login, kunci akun, dan batas laju di server.
 
 ## Prasyarat di PC
-- Node 22, Git Bash
+- Node 22 atau lebih baru, Git Bash
 - Android Studio terbaru (menyertakan JDK 21) + Android SDK Platform 36
 - Variabel `JAVA_HOME` menunjuk ke JDK 21 dan `ANDROID_HOME` ke folder SDK
 
